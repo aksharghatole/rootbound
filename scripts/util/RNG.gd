@@ -24,6 +24,15 @@ func next_float() -> float:
 	return _rng.randf()
 
 
+func get_state() -> int:
+	## Snapshot the generator position so a saved run can continue its sequence.
+	return _rng.state
+
+
+func set_state(value: int) -> void:
+	_rng.state = value
+
+
 func pick_weighted(weights: PackedInt32Array) -> int:
 	## Returns the index of the chosen weight. Weights must be >= 0.
 	## If all weights are 0, returns 0.

@@ -122,6 +122,7 @@ static func _copy_state(state: GameState) -> GameState:
 	c.leaves = state.leaves
 	c.growth_points = state.growth_points
 	c.rng_seed = state.rng_seed
+	c.rng_state = state.rng_state
 	c.seed_name = state.seed_name
 	c.passive_used = state.passive_used
 	return c

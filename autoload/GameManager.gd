@@ -60,6 +60,7 @@ func start_new_run(seed_name: String = "oak") -> GameState:
 	current_state.rng_seed = randi()
 
 	_rng = RNG.new(current_state.rng_seed)
+	current_state.rng_state = _rng.get_state()
 	print("Starting new run. Seed: %s (%d). RNG: %d" % [
 		seed_obj.id, seed_obj.starting_hp, current_state.rng_seed
 	])
@@ -75,6 +76,7 @@ func resume_run() -> GameState:
 		return null
 	current_state = loaded
 	_rng = RNG.new(current_state.rng_seed)
+	_rng.set_state(current_state.rng_state)
 	print("Resumed run. Seed: %s. Season: %d, HP: %d" % [
 		current_state.seed_name, current_state.season, current_state.hp
 	])
@@ -152,6 +154,7 @@ func advance_season() -> Dictionary:
 		return {}
 	var result: Dictionary = SeasonSystem.advance_season(current_state, _rng, _events)
 	current_state = result.get("state", current_state) as GameState
+	current_state.rng_state = _rng.get_state()
 
 	var event: Dictionary = result.get("event", {}) as Dictionary
 	var damage: int = int(result.get("damage", 0))
