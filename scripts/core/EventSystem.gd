@@ -64,6 +64,35 @@ func weights_for_season(season: int) -> PackedInt32Array:
 	return weights
 
 
+func forecast_for_season(season: int) -> Array:
+	## Read-only weighted forecast; it never draws from the run RNG.
+	var weights: PackedInt32Array = weights_for_season(season)
+	var total: int = 0
+	for weight in weights:
+		total += weight
+	var forecast: Array = []
+	if total <= 0:
+		return forecast
+	for index in range(_events.size()):
+		var item: Dictionary = _events[index] as Dictionary
+		var weight: int = weights[index]
+		var chance: float = float(weight) / float(total)
+		var likelihood: String = "less likely"
+		if chance >= 0.4:
+			likelihood = "likely"
+		elif chance >= 0.25:
+			likelihood = "possible"
+		forecast.append({
+			"id": item.get("id", ""),
+			"name": item.get("name", "Unknown hazard"),
+			"stat": item.get("stat", ""),
+			"weight": weight,
+			"probability": chance,
+			"likelihood": likelihood,
+		})
+	return forecast
+
+
 func pick_event(season: int, rng: RNG) -> Dictionary:
 	## Returns the chosen event dictionary, or {} if none available.
 	if _events.is_empty():
