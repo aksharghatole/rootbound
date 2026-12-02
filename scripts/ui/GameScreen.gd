@@ -73,7 +73,15 @@ func _refresh() -> void:
 
 	points_label.text = "Growth points: %d" % s.growth_points
 	points_label.add_theme_color_override("font_color", Color("#e4cc89") if s.growth_points > 0 else Color("#a5b6a5"))
-	$Body/GrowthHint.text = "Choose where your tree grows." if s.growth_points > 0 else "Your tree is ready for the next season."
+	var growth_hint: String = "Choose where your tree grows." if s.growth_points > 0 else "Your tree is ready for the next season."
+	var risk_lines: PackedStringArray = PackedStringArray()
+	for hazard in GameManager.get_hazard_forecast(s.season):
+		risk_lines.append("%s %s · protect %s" % [
+			String(hazard.get("name", "Hazard")),
+			String(hazard.get("likelihood", "possible")),
+			String(hazard.get("stat", "tree")),
+		])
+	$Body/GrowthHint.text = growth_hint + "\nAt season's end: " + "; ".join(risk_lines)
 
 	var can_spend: bool = s.growth_points > 0
 	roots_row.set_plus_enabled(can_spend)
