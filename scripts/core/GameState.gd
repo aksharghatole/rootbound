@@ -14,6 +14,7 @@ var trunk: int = 1
 var leaves: int = 1
 var growth_points: int = 2
 var rng_seed: int = 0
+var rng_state: int = 0
 var seed_name: String = "oak"
 var passive_used: bool = false
 
@@ -41,6 +42,9 @@ func to_dictionary() -> Dictionary:
 		"leaves": leaves,
 		"growth_points": growth_points,
 		"rng_seed": rng_seed,
+		# JSON numbers are parsed as floating point and cannot exactly represent
+		# the full 64-bit RNG state. Store it as decimal text instead.
+		"rng_state": str(rng_state),
 		"seed_name": seed_name,
 		"passive_used": passive_used,
 	}

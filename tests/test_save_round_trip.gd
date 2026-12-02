@@ -39,6 +39,9 @@ func _run_tests() -> void:
 	s.leaves = 5
 	s.growth_points = 3
 	s.rng_seed = 987654
+	var expected_rng: RNG = RNG.new(s.rng_seed)
+	expected_rng.next_int(1000)
+	s.rng_state = expected_rng.get_state()
 	s.seed_name = "willow"
 
 	# --- Save ---
@@ -65,7 +68,20 @@ func _run_tests() -> void:
 	_eq(loaded.leaves, 5, "leaves")
 	_eq(loaded.growth_points, 3, "growth_points")
 	_eq(loaded.rng_seed, 987654, "rng_seed")
+	_eq(loaded.rng_state, s.rng_state, "rng_state")
 	_eq(loaded.seed_name, "willow", "seed_name")
+	var expected_next: int = expected_rng.next_int(100000)
+	var resumed_rng: RNG = RNG.new(loaded.rng_seed)
+	resumed_rng.set_state(loaded.rng_state)
+	_eq(resumed_rng.next_int(100000), expected_next, "next RNG value after resume")
+
+	# Legacy saves without rng_state fall back to the start of the seeded sequence.
+	var legacy_state: GameState = sm.deserialize({"state": {
+		"season": 2, "hp": 8, "max_hp": 10, "roots": 1, "trunk": 1,
+		"leaves": 1, "growth_points": 2, "rng_seed": 321, "seed_name": "oak"
+	}})
+	var legacy_rng: RNG = RNG.new(321)
+	_eq(legacy_state.rng_state, legacy_rng.get_state(), "legacy rng_state migration")
 
 	# --- Delete ---
 	sm.delete_run()

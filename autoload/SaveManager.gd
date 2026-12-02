@@ -66,6 +66,12 @@ func deserialize(data: Dictionary) -> GameState:
 	s.leaves = int(d["leaves"])
 	s.growth_points = int(d["growth_points"])
 	s.rng_seed = int(d["rng_seed"])
+	# Older saves only stored the initial seed. Reconstruct that initial state
+	# so they remain loadable; new saves persist the generator's current state.
+	if d.has("rng_state"):
+		s.rng_state = String(d["rng_state"]).to_int()
+	else:
+		s.rng_state = RNG.new(s.rng_seed).get_state()
 	s.seed_name = String(d["seed_name"])
 	s.passive_used = bool(d.get("passive_used", false))
 	return s
