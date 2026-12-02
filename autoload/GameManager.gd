@@ -117,6 +117,12 @@ func end_run(won: bool) -> void:
 	state_changed.emit(null)
 
 
+func get_hazard_forecast(season: int) -> Array:
+	if _events == null:
+		return []
+	return _events.forecast_for_season(season)
+
+
 func get_state() -> GameState:
 	return current_state
 
