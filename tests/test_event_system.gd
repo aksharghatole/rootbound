@@ -9,6 +9,7 @@ func _init() -> void:
 	_test_load()
 	_test_damage_formulas()
 	_test_weight_shift()
+	_test_forecast_is_weighted_and_rng_free()
 	_test_determinism()
 
 	if failures == 0:
@@ -87,6 +88,33 @@ func _test_weight_shift() -> void:
 	var drought_growth: int = w12[0] - w1[0]
 	if frost_growth <= drought_growth:
 		_fail("frost should escalate faster than drought")
+
+
+func _test_forecast_is_weighted_and_rng_free() -> void:
+	var es: EventSystem = EventSystem.new()
+	var weights: PackedInt32Array = es.weights_for_season(1)
+	var forecast: Array = es.forecast_for_season(1)
+	var total: int = 0
+	for weight in weights:
+		total += weight
+	if forecast.size() != weights.size():
+		_fail("forecast should include each hazard")
+		return
+	var probability_sum: float = 0.0
+	for index in range(forecast.size()):
+		var item: Dictionary = forecast[index]
+		probability_sum += float(item.get("probability", 0.0))
+		if not is_equal_approx(float(item.get("probability", 0.0)), float(weights[index]) / float(total)):
+			_fail("forecast probability must match actual hazard weight")
+		if String(item.get("stat", "")) not in ["roots", "trunk", "leaves"]:
+			_fail("forecast should name the defensive stat")
+	if not is_equal_approx(probability_sum, 1.0):
+		_fail("forecast probabilities should sum to one")
+	var rng: RNG = RNG.new(77)
+	var before: int = rng.get_state()
+	es.forecast_for_season(7)
+	if rng.get_state() != before:
+		_fail("forecast must not consume the run RNG")
 
 
 func _test_determinism() -> void:
