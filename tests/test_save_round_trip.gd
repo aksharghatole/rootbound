@@ -83,6 +83,8 @@ func _run_tests() -> void:
 	var legacy_rng: RNG = RNG.new(321)
 	_eq(legacy_state.rng_state, legacy_rng.get_state(), "legacy rng_state migration")
 
+	_test_resume_preserves_event_sequence(sm)
+
 	# --- Delete ---
 	sm.delete_run()
 	if sm.has_save():
@@ -91,6 +93,47 @@ func _run_tests() -> void:
 	# --- Cleanup ---
 	sm.clear_all()
 	_finish()
+
+
+
+func _test_resume_preserves_event_sequence(sm: Node) -> void:
+	var uninterrupted: GameState = GameState.new()
+	uninterrupted.season = 1
+	uninterrupted.hp = 40
+	uninterrupted.max_hp = 40
+	uninterrupted.roots = 3
+	uninterrupted.trunk = 3
+	uninterrupted.leaves = 4
+	uninterrupted.seed_name = "oak"
+	uninterrupted.rng_seed = 71423
+	var uninterrupted_rng: RNG = RNG.new(uninterrupted.rng_seed)
+	var events: EventSystem = EventSystem.new()
+
+	var checkpoint_result: Dictionary = SeasonSystem.advance_season(uninterrupted, uninterrupted_rng, events)
+	uninterrupted = checkpoint_result["state"] as GameState
+	uninterrupted.rng_state = uninterrupted_rng.get_state()
+	if not sm.save_run(uninterrupted):
+		_fail("could not save deterministic-resume checkpoint")
+		return
+
+	var resumed: GameState = sm.load_run()
+	if resumed == null:
+		_fail("could not reload deterministic-resume checkpoint")
+		return
+	var resumed_rng: RNG = RNG.new(resumed.rng_seed)
+	resumed_rng.set_state(resumed.rng_state)
+
+	var expected: Dictionary = SeasonSystem.advance_season(uninterrupted, uninterrupted_rng, events)
+	var actual: Dictionary = SeasonSystem.advance_season(resumed, resumed_rng, events)
+	var expected_event: Dictionary = expected["event"] as Dictionary
+	var actual_event: Dictionary = actual["event"] as Dictionary
+	var expected_state: GameState = expected["state"] as GameState
+	var actual_state: GameState = actual["state"] as GameState
+	_eq(actual_event.get("id", ""), expected_event.get("id", ""), "event after saved resume")
+	_eq(actual["damage"], expected["damage"], "damage after saved resume")
+	_eq(actual_state.hp, expected_state.hp, "health after saved resume")
+	_eq(actual_state.season, expected_state.season, "season after saved resume")
+	_eq(resumed_rng.get_state(), uninterrupted_rng.get_state(), "next RNG state after saved resume")
 
 
 func _eq(actual: Variant, expected: Variant, label: String) -> void:
