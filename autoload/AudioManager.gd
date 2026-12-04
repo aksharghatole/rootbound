@@ -89,8 +89,8 @@ func is_sfx_playing() -> bool:
 # ---------------------------------------------------------------- generators
 
 func _build_all_sfx() -> void:
-	_sfx_cache["tap"] = _make_tone(880.0, 0.08, -12.0, 1.5)
-	_sfx_cache["event"] = _make_tone(440.0, 0.20, -8.0, 1.0)
+	_sfx_cache["tap"] = _make_tone(880.0, 0.08, 0.08, 0.45)
+	_sfx_cache["event"] = _make_tone(440.0, 0.20, 0.04, 0.65)
 	_sfx_cache["death"] = _make_descending(220.0, 110.0, 0.60)
 	_sfx_cache["win"] = _make_arpeggio(
 		PackedFloat32Array([523.25, 659.25, 783.99, 1046.50]),
@@ -138,7 +138,7 @@ func _make_descending(f0: float, f1: float, duration: float) -> AudioStreamWAV:
 		var frac: float = float(i) / float(sample_count)
 		var freq: float = lerp(f0, f1, frac)
 		phase += TAU * freq / float(SAMPLE_RATE)
-		var env: float = 1.0 - frac * 0.9
+		var env: float = minf(1.0, frac / 0.035) * (1.0 - frac)
 		var s: float = sin(phase) * env * 0.35
 		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
 		data.encode_s16(i * 2, v)
@@ -172,20 +172,20 @@ func _make_arpeggio(freqs: PackedFloat32Array, note_duration: float) -> AudioStr
 
 
 func _make_ambient_loop(duration: float) -> AudioStreamWAV:
-	## Low drone with slow amplitude modulation. Seamless loop.
+	## Low drone with periodic carriers and modulation aligned to the loop length.
 	var sample_count: int = int(SAMPLE_RATE * duration)
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(sample_count * 2)
 
-	var base_freq: float = 110.0
-	var fifth_freq: float = 164.81
+	var base_freq: float = roundf(110.0 * duration) / duration
+	var fifth_freq: float = roundf(164.81 * duration) / duration
 
 	for i in range(sample_count):
 		var t: float = float(i) / float(SAMPLE_RATE)
-		var lfo: float = 0.6 + 0.4 * sin(TAU * 0.15 * t)
+		var lfo: float = 0.6 + 0.4 * sin(TAU * t / duration)
 		# Make the loop seamless: scale by a window that returns to the same
 		# value at start and end. Use a slow sine aligned to the whole duration.
-		var wrap: float = sin(TAU * t / duration)
+		var wrap: float = sin(TAU * 2.0 * t / duration)
 		var amp: float = 0.18 * lfo
 		var s: float = (
 			sin(TAU * base_freq * t) * 0.6
