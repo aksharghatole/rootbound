@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: "Publish M9 device-test prerelease (main only; temporary debug key)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -71,7 +76,17 @@ jobs:
           cat build/apk-info.txt
           grep -F "name='com.nyxregime.rootbound'" build/apk-info.txt
           grep -F "versionName='0.9.0-m9'" build/apk-info.txt
-          sha256sum build/rootbound.apk > build/rootbound.apk.sha256
+          python3 - <<'PY'
+          import json, zipfile
+          with zipfile.ZipFile("build/rootbound.apk") as apk:
+              for name, key in [("seeds", "seeds"), ("events", "events")]:
+                  path = f"assets/data/{name}.json"
+                  payload = json.loads(apk.read(path))
+                  assert len(payload[key]) >= 3, f"Missing runtime definitions: {path}"
+                  print(f"Verified runtime data: {path}")
+          PY
+          (cd build && sha256sum rootbound.apk > rootbound.apk.sha256)
+          printf '%s\n' "$GITHUB_SHA" > build/source-commit.txt
       - uses: actions/upload-artifact@v4
         with:
           name: rootbound-m9-debug-apk
@@ -79,5 +94,30 @@ jobs:
             build/rootbound.apk
             build/rootbound.apk.sha256
             build/apk-info.txt
+            build/source-commit.txt
           if-no-files-found: error
           retention-days: 14
+  publish-preview:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_preview && github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rootbound-m9-debug-apk
+          path: build
+      - name: Publish device-test prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd build && sha256sum -c rootbound.apk.sha256)
+          test "$(cat build/source-commit.txt)" = "$GITHUB_SHA"
+          if gh release view m9-debug-1 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace a published APK."
+            exit 1
+          fi
+          gh release create m9-debug-1 build/rootbound.apk build/rootbound.apk.sha256 build/source-commit.txt build/apk-info.txt --target "$GITHUB_SHA" --prerelease --title "Rootbound M9 — Android device-test preview" --notes "Debug APK for physical Android verification. CI uses a newly generated signing key; it may not install over a previous APK. Preserve save data. Not a production or device-certified release. See issue #9 and docs/android_test_checklist.md."
