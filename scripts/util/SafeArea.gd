@@ -2,6 +2,14 @@ extends RefCounted
 ## Converts physical Android cutout insets to the logical canvas.
 ## Vector4 order: left, top, right, bottom.
 
+static var _headless_insets: Vector4 = Vector4.ZERO
+
+# Only headless tests can override physical display margins.
+static func set_test_insets(insets: Vector4) -> void:
+	if DisplayServer.get_name() == "headless":
+		_headless_insets = insets
+
+
 static func calculate(safe_rect: Rect2, window_rect: Rect2, logical_size: Vector2) -> Vector4:
 	if logical_size.x <= 0 or logical_size.y <= 0 or not window_rect.has_area() or not safe_rect.has_area():
 		return Vector4.ZERO
@@ -21,7 +29,9 @@ static func calculate(safe_rect: Rect2, window_rect: Rect2, logical_size: Vector
 
 
 static func margins(screen: Control) -> Vector4:
-	if DisplayServer.get_name() == "headless" or not OS.has_feature("android"):
+	if DisplayServer.get_name() == "headless":
+		return _headless_insets
+	if not OS.has_feature("android"):
 		return Vector4.ZERO
 	var window: Window = screen.get_window()
 	var bounds := Rect2(Vector2(window.position), Vector2(window.size))
