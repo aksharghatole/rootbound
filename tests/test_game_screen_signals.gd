@@ -99,6 +99,12 @@ func _run_tests() -> void:
 		_fail("growth and damage should trigger a short animation")
 	if screen.get_node("Body/SeasonProgress").value != 4 or not season_label.text.contains("Winter"):
 		_fail("HUD should reflect season change")
+	if tree._palette_progress != 0.0:
+		_fail("season change should start a palette transition")
+	var old_sky: Color = tree._sky_display
+	tree._process(0.4)
+	if tree._sky_display == old_sky or tree._sky_display == tree.SKIES[3]:
+		_fail("palette should blend between seasons")
 	if tree._weather <= 0.0:
 		_fail("season change should trigger weather feedback")
 	tree._process(1.0)
@@ -114,6 +120,8 @@ func _run_tests() -> void:
 
 	# --- Event fired signal updates EventLog ---
 	gm.event_fired.emit("Drought", 3)
+	if tree._hazard != "drought" or not tree.is_processing():
+		_fail("drought should trigger visual feedback")
 	var event_log: Node = screen.get_node("Body/EventLog")
 	var lines: Array = event_log.get_lines()
 	if lines.size() != 1:
@@ -122,6 +130,11 @@ func _run_tests() -> void:
 		_fail("event log line wrong: '%s'" % str(lines[0]))
 
 	gm.event_fired.emit("Protected", 0)
+	if tree._hazard != "protected":
+		_fail("zero damage should show protection effect")
+	tree._process(1.0)
+	if tree.is_processing() or tree._hazard != "":
+		_fail("hazard animation should settle and stop processing")
 	if not str(event_log.get_lines().back()).contains("No damage"):
 		_fail("zero-damage events should report protection clearly")
 	screen.free()
