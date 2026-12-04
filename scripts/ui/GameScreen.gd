@@ -124,6 +124,7 @@ func _on_state_changed(_state: GameState) -> void:
 
 func _on_event_fired(event_name: String, damage: int) -> void:
 	AudioManager.play_sfx("event")
+	tree_visual.show_hazard(event_name, damage)
 	if event_log != null:
 		event_log.add_line("%s · %s" % [event_name, "No damage" if damage <= 0 else "−%d HP" % damage])
 

@@ -17,6 +17,14 @@ var species: String = "oak"
 var _weather: float = 0.0
 var _weather_elapsed: float = 0.0
 var _season_initialized: bool = false
+var _sky_from: Color = SKIES[0]
+var _foliage_from: Color = PALETTES[0]
+var _sky_display: Color = SKIES[0]
+var _foliage_display: Color = PALETTES[0]
+var _palette_progress: float = 1.0
+var _hazard: String = ""
+var _hazard_strength: float = 0.0
+var _hazard_time: float = 0.0
 var _display: Vector3 = Vector3.ONE
 var _from: Vector3 = Vector3.ONE
 var _elapsed: float = 1.0
@@ -34,7 +42,13 @@ func set_species(value: String) -> void:
 
 func set_season(value: int) -> void:
 	var next: int = clampi(value, 1, 12)
-	if _season_initialized and next != season:
+	if not _season_initialized:
+		_sky_display = SKIES[(next - 1) % 4]
+		_foliage_display = PALETTES[(next - 1) % 4]
+	elif next != season:
+		_sky_from = _sky_display
+		_foliage_from = _foliage_display
+		_palette_progress = 0.0
 		_weather = 1.0
 		_weather_elapsed = 0.0
 		set_process(true)
@@ -62,15 +76,35 @@ func set_stats(r: int, t: int, l: int, h: int, mh: int) -> void:
 	max_hp = mh
 	queue_redraw()
 
+# Hazards are presentation only: no random draws and no gameplay mutations.
+func show_hazard(event_name: String, damage: int) -> void:
+	if damage <= 0:
+		_hazard = "protected"
+	else:
+		_hazard = event_name.to_lower()
+	_hazard_strength = 1.0
+	_hazard_time = 0.0
+	set_process(true)
+	queue_redraw()
+
 func _process(delta: float) -> void:
 	_elapsed = minf(1.0, _elapsed + delta / 0.38)
 	_damage = maxf(0.0, _damage - delta / 0.45)
 	_weather = maxf(0.0, _weather - delta / 0.85)
 	_weather_elapsed += delta
+	_palette_progress = minf(1.0, _palette_progress + delta / 0.8)
+	var palette_ease: float = smoothstep(0.0, 1.0, _palette_progress)
+	var phase: int = (season - 1) % 4
+	_sky_display = _sky_from.lerp(SKIES[phase], palette_ease)
+	_foliage_display = _foliage_from.lerp(PALETTES[phase], palette_ease)
+	_hazard_strength = maxf(0.0, _hazard_strength - delta / 0.8)
+	_hazard_time += delta
+	if _hazard_strength <= 0.0:
+		_hazard = ""
 	var ease_out: float = 1.0 - pow(1.0 - _elapsed, 3.0)
 	_display = _from.lerp(Vector3(roots, trunk, leaves), ease_out)
 	queue_redraw()
-	if _elapsed >= 1.0 and _damage <= 0.0 and _weather <= 0.0:
+	if _elapsed >= 1.0 and _damage <= 0.0 and _weather <= 0.0 and _palette_progress >= 1.0 and _hazard_strength <= 0.0:
 		set_process(false)
 
 func _draw() -> void:
@@ -79,8 +113,8 @@ func _draw() -> void:
 	if w <= 0.0 or h <= 0.0:
 		return
 	var phase: int = (season - 1) % 4
-	var sky: Color = SKIES[phase]
-	var foliage: Color = PALETTES[phase]
+	var sky: Color = _sky_display
+	var foliage: Color = _foliage_display
 	var health: float = clampf(float(hp) / maxf(1.0, float(max_hp)), 0.0, 1.0)
 	foliage = Color("#8f7055").lerp(foliage, health)
 	foliage = foliage.lerp(Color("#e7a190"), _damage * 0.55)
@@ -166,6 +200,9 @@ func _draw() -> void:
 	if _weather > 0.0:
 		_draw_weather(w, h, phase)
 
+	if _hazard_strength > 0.0:
+		_draw_hazard(w, h, top, reach)
+
 	# Health bar remains legible on every palette.
 	var bar := Rect2(w * 0.18, h * 0.947, w * 0.64, maxf(5.0, h * 0.022))
 	draw_rect(bar, Color("#131b1a"))
@@ -187,3 +224,29 @@ func _draw_weather(w: float, h: float, phase: int) -> void:
 				draw_line(pos - drift, pos + drift, Color(0.94, 0.65, 0.28, alpha), 4.0, true)
 			3:
 				draw_circle(pos, 2.0 + float(i % 2), Color(0.92, 0.96, 1.0, alpha))
+
+func _draw_hazard(w: float, h: float, top: Vector2, reach: float) -> void:
+	var alpha: float = sin(PI * _hazard_strength) * 0.68
+	match _hazard:
+		"drought":
+			draw_rect(Rect2(0, h * 0.75, w, h * 0.19), Color(0.8, 0.48, 0.23, alpha * 0.25))
+			for i in range(8):
+				var x: float = w * (0.06 + float(i) * 0.125)
+				var y: float = h * (0.79 + 0.035 * sin(i * 2.1))
+				draw_polyline(PackedVector2Array([Vector2(x, y), Vector2(x + w * 0.024, y + h * 0.022), Vector2(x - w * 0.01, y + h * 0.048)]), Color(0.9, 0.68, 0.39, alpha), 2.0, true)
+		"pest":
+			for i in range(12):
+				var angle: float = float(i) * 2.399963 + _hazard_time * 4.0
+				var pos := top + Vector2(cos(angle) * reach * 1.15, sin(angle) * h * 0.12)
+				draw_circle(pos, 3.0, Color(0.15, 0.08, 0.04, alpha))
+				draw_line(pos - Vector2(5, 2), pos + Vector2(5, -2), Color(0.87, 0.72, 0.43, alpha), 1.5, true)
+		"frost":
+			for i in range(18):
+				var angle: float = float(i) * 2.399963
+				var pos := top + Vector2(cos(angle) * reach, sin(angle) * h * 0.16)
+				draw_line(pos - Vector2(5, 0), pos + Vector2(5, 0), Color(0.84, 0.94, 1.0, alpha), 1.6, true)
+				draw_line(pos - Vector2(0, 5), pos + Vector2(0, 5), Color(0.84, 0.94, 1.0, alpha), 1.6, true)
+		"protected":
+			draw_arc(top, maxf(reach * 1.2, h * 0.16), 0.0, TAU, 48, Color(0.91, 0.83, 0.49, alpha), 3.0, true)
+		_:
+			draw_arc(top, maxf(reach, h * 0.14), 0.0, TAU, 32, Color(0.9, 0.51, 0.38, alpha), 2.0, true)
