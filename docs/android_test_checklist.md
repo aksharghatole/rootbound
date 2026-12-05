@@ -16,4 +16,8 @@ Record device model, Android version, screen resolution, build commit and APK SH
 - [ ] Finish a run; unlock and retry seeds as expected.
 - [ ] Record screenshots and audio observations, and report any defects in issue #9.
 
+## Automated layout coverage
+
+The headless safe-area integration test injects logical portrait cutout insets into all four real screens, checks actual button bounds, verifies repeated resize events do not accumulate padding and restores the original offsets. This simulates layout only; it does not certify the physical Android display API or touch hardware.
+
 Headless CI cannot establish real-device audio quality or display cutout behavior. Mark the checklist only after physical verification.

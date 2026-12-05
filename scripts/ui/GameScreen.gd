@@ -16,11 +16,11 @@ const SafeArea = preload("res://scripts/util/SafeArea.gd")
 @onready var points_label: Label = $Body/PointsLabel
 @onready var event_log: VBoxContainer = $Body/EventLog
 @onready var advance_button: Button = $Body/AdvanceButton
-@onready var menu_button: Button = $Body/MenuButton
+@onready var menu_button: Button = $MenuButton
 
 
 func _ready() -> void:
-	SafeArea.attach(self, [$TopBar, $Body])
+	SafeArea.attach(self, [$TopBar, $Body, $MenuButton])
 	WoodlandStyle.apply(advance_button, true)
 	WoodlandStyle.apply(menu_button, false)
 	_setup_progress()
