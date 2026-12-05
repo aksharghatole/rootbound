@@ -66,7 +66,7 @@ func _run() -> void:
 	await _check_scene(viewport, "SeedSelect", ["VBox"])
 	var gm: Node = root.get_node("GameManager")
 	gm.start_new_run("oak")
-	await _check_scene(viewport, "GameScreen", ["TopBar", "Body"])
+	await _check_scene(viewport, "GameScreen", ["TopBar", "Body", "MenuButton"])
 	gm.end_run(false)
 	await _check_scene(viewport, "GameOver", ["VBox"])
 	viewport.free()
