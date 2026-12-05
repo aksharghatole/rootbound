@@ -118,8 +118,18 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Advance Season"
 
-[node name="MenuButton" type="Button" parent="Body"]
+[node name="MenuButton" type="Button" parent="."]
 custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 38.0
+offset_top = -104.0
+offset_right = -32.0
+offset_bottom = -8.0
+grow_horizontal = 2
 theme_override_font_sizes/font_size = 24
 text = "Menu"
