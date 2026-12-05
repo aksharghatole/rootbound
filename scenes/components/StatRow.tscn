@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/StatRow.gd" id="1_statrow"]
 
 [node name="StatRow" type="HBoxContainer"]
-custom_minimum_size = Vector2(0, 82)
+custom_minimum_size = Vector2(0, 70)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 600.0
