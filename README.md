@@ -33,7 +33,7 @@ The [Android debug APK workflow](https://github.com/aksharghatole/rootbound/acti
 
 ## Status
 
-M8 Android debug build is released. [M9](https://github.com/aksharghatole/rootbound/issues/9) covers safe-area handling, audio verification and UX polish. Physical Android verification is required before declaring M9 complete.
+The M8 debug APK remains the latest public release. M9 safe-area integration and automated Android package checks are implemented and passing in CI, but the milestone is **not complete**: physical Android verification of display cutouts, touch behavior and audio is still outstanding. Follow the [M9 device checklist](docs/android_test_checklist.md) and record results in [issue #9](https://github.com/aksharghatole/rootbound/issues/9) before declaring M9 complete or publishing the one-time M9 preview.
 
 ## License
 
