@@ -35,7 +35,9 @@ func _run_tests() -> void:
 	child.offset_right = 120
 	child.offset_bottom = 180
 	SafeArea.set_test_insets(Vector4(20, 60, 10, 40))
-	SafeArea.attach(screen, [child])
+	var tracked_controls: Array = [child]
+	SafeArea.attach(screen, tracked_controls)
+	tracked_controls.clear()
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "attached cutout")
 	screen.resized.emit()
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "resize does not accumulate margins")

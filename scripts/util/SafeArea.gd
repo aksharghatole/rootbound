@@ -49,16 +49,17 @@ static func shifted_offsets(original: Vector4, anchors: Vector4, insets: Vector4
 
 
 static func attach(screen: Control, controls: Array) -> void:
+	var tracked: Array = controls.duplicate()
 	var originals: Array[Vector4] = []
-	for item in controls:
+	for item in tracked:
 		var control: Control = item
 		originals.append(Vector4(control.offset_left, control.offset_top, control.offset_right, control.offset_bottom))
 	var refresh := func() -> void:
 		var insets: Vector4 = margins(screen)
-		for i in range(controls.size()):
-			if not is_instance_valid(controls[i]):
+		for i in range(tracked.size()):
+			if not is_instance_valid(tracked[i]):
 				continue
-			var control: Control = controls[i]
+			var control: Control = tracked[i]
 			var anchors := Vector4(control.anchor_left, control.anchor_top, control.anchor_right, control.anchor_bottom)
 			var offsets := shifted_offsets(originals[i], anchors, insets)
 			control.offset_left = offsets.x
