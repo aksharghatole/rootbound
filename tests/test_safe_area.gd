@@ -39,6 +39,8 @@ func _run_tests() -> void:
 	SafeArea.set_test_insets(Vector4.ZERO)
 	screen.resized.emit()
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(20, 80, 120, 180), "restore original offsets")
+	child.free()
+	screen.resized.emit()
 	screen.free()
 	if failures == 0:
 		print("PASS: safe area")

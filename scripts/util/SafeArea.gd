@@ -56,6 +56,8 @@ static func attach(screen: Control, controls: Array) -> void:
 	var refresh := func() -> void:
 		var insets: Vector4 = margins(screen)
 		for i in range(controls.size()):
+			if not is_instance_valid(controls[i]):
+				continue
 			var control: Control = controls[i]
 			var anchors := Vector4(control.anchor_left, control.anchor_top, control.anchor_right, control.anchor_bottom)
 			var offsets := shifted_offsets(originals[i], anchors, insets)
