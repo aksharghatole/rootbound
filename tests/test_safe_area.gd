@@ -25,6 +25,20 @@ func _run_tests() -> void:
 	var screen := Control.new()
 	root.add_child(screen)
 	_expect(SafeArea.margins(screen), Vector4.ZERO, "headless fallback")
+	var child := Control.new()
+	screen.add_child(child)
+	child.offset_left = 20
+	child.offset_top = 80
+	child.offset_right = 120
+	child.offset_bottom = 180
+	SafeArea.set_test_insets(Vector4(20, 60, 10, 40))
+	SafeArea.attach(screen, [child])
+	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "attached cutout")
+	screen.resized.emit()
+	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "resize does not accumulate margins")
+	SafeArea.set_test_insets(Vector4.ZERO)
+	screen.resized.emit()
+	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(20, 80, 120, 180), "restore original offsets")
 	screen.free()
 	if failures == 0:
 		print("PASS: safe area")
