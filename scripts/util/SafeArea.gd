@@ -52,6 +52,8 @@ static func attach(screen: Control, controls: Array) -> void:
 	var tracked: Array = []
 	var originals: Array[Vector4] = []
 	for item in controls:
+		if typeof(item) != TYPE_OBJECT:
+			continue
 		if not is_instance_valid(item) or not item is Control or tracked.has(item):
 			continue
 		var control: Control = item
