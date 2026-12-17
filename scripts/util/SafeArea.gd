@@ -57,6 +57,8 @@ static func attach(screen: Control, controls: Array) -> void:
 		if not is_instance_valid(item) or not item is Control or tracked.has(item):
 			continue
 		var control: Control = item
+		if not screen.is_ancestor_of(control):
+			continue
 		tracked.append(control)
 		originals.append(Vector4(control.offset_left, control.offset_top, control.offset_right, control.offset_bottom))
 	var refresh := func() -> void:
