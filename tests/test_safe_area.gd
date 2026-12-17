@@ -36,11 +36,17 @@ func _run_tests() -> void:
 	child.offset_bottom = 180
 	SafeArea.set_test_insets(Vector4(20, 60, 10, 40))
 	var unrelated := Node.new()
-	var tracked_controls: Array = [null, 42, "invalid", Vector2.ZERO, unrelated, child, child]
+	var outside := Control.new()
+	root.add_child(outside)
+	var tracked_controls: Array = [null, 42, "invalid", Vector2.ZERO, unrelated, outside, child, child]
 
 	SafeArea.attach(screen, tracked_controls)
 	tracked_controls.clear()
 	unrelated.free()
+	outside.reparent(screen, false)
+	screen.resized.emit()
+	_expect(Vector4(outside.offset_left, outside.offset_top, outside.offset_right, outside.offset_bottom), Vector4.ZERO, "unrelated control never registered")
+	outside.free()
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "attached cutout")
 	screen.resized.emit()
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "resize does not accumulate margins")
