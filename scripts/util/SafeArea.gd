@@ -65,6 +65,8 @@ static func attach(screen: Control, controls: Array) -> void:
 			if not is_instance_valid(tracked[i]):
 				continue
 			var control: Control = tracked[i]
+			if not screen.is_ancestor_of(control):
+				continue
 			var anchors := Vector4(control.anchor_left, control.anchor_top, control.anchor_right, control.anchor_bottom)
 			var offsets := shifted_offsets(originals[i], anchors, insets)
 			control.offset_left = offsets.x
