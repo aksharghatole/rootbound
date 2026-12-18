@@ -17,8 +17,14 @@ static func calculate(safe_rect: Rect2, window_rect: Rect2, logical_size: Vector
 		return Vector4.ZERO
 	# Match project.godot's aspect=keep: exclude letterboxing before computing margins.
 	var factor: float = minf(window_rect.size.x / logical_size.x, window_rect.size.y / logical_size.y)
+	if not is_finite(factor) or factor <= 0.0:
+		return Vector4.ZERO
 	var fitted_size: Vector2 = logical_size * factor
+	if not fitted_size.is_finite() or fitted_size.x <= 0.0 or fitted_size.y <= 0.0:
+		return Vector4.ZERO
 	var fitted := Rect2(window_rect.position + (window_rect.size - fitted_size) * 0.5, fitted_size)
+	if not fitted.is_finite():
+		return Vector4.ZERO
 	var visible: Rect2 = fitted.intersection(safe_rect)
 	if not visible.has_area():
 		return Vector4.ZERO
