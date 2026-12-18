@@ -11,6 +11,8 @@ static func set_test_insets(insets: Vector4) -> void:
 
 
 static func calculate(safe_rect: Rect2, window_rect: Rect2, logical_size: Vector2) -> Vector4:
+	if not logical_size.is_finite() or not window_rect.is_finite() or not safe_rect.is_finite():
+		return Vector4.ZERO
 	if logical_size.x <= 0 or logical_size.y <= 0 or not window_rect.has_area() or not safe_rect.has_area():
 		return Vector4.ZERO
 	# Match project.godot's aspect=keep: exclude letterboxing before computing margins.
