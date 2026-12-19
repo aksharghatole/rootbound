@@ -25,6 +25,7 @@ func _run_tests() -> void:
 	_expect(SafeArea.calculate(window, window, Vector2(INF, 1280)), Vector4.ZERO, "nonfinite logical canvas")
 	_expect(SafeArea.calculate(Rect2(NAN, 0, 1080, 1920), window, logical), Vector4.ZERO, "nonfinite safe rectangle")
 	_expect(SafeArea.calculate(window, Rect2(0, 0, INF, 1920), logical), Vector4.ZERO, "nonfinite window")
+	_expect(SafeArea.calculate(Rect2(0, 0, 1e30, 1e30), Rect2(0, 0, 1e30, 1e30), Vector2(1e-30, 1e-30)), Vector4.ZERO, "extreme finite scale stays safe")
 	var insets := Vector4(20, 60, 10, 40)
 	_expect(SafeArea.shifted_offsets(Vector4(20, 80, -20, -20), Vector4(0, 0, 1, 1), insets), Vector4(40, 140, -30, -60), "body offsets")
 	_expect(SafeArea.shifted_offsets(Vector4(-200, -140, 200, 140), Vector4(0.5, 0.5, 0.5, 0.5), insets), Vector4(-195, -130, 205, 150), "centered controls")
