@@ -32,6 +32,11 @@ func _run_tests() -> void:
 	var screen: Node = packed.instantiate()
 	root.add_child(screen)
 
+	# --- M9 audio lifecycle wiring (headless state only; not acoustic verification) ---
+	var audio: Node = root.get_node_or_null("AudioManager")
+	if audio == null or not audio.is_music_playing():
+		_fail("GameScreen should start the ambient track")
+
 	# --- Labels reflect current state ---
 	var season_label: Label = screen.get_node("TopBar/SeasonLabel")
 	var hp_label: Label = screen.get_node("TopBar/HpLabel")
@@ -120,6 +125,8 @@ func _run_tests() -> void:
 
 	# --- Event fired signal updates EventLog ---
 	gm.event_fired.emit("Drought", 3)
+	if audio == null or not audio.is_sfx_playing():
+		_fail("GameScreen event signal should trigger the event SFX")
 	if tree._hazard != "drought" or not tree.is_processing():
 		_fail("drought should trigger visual feedback")
 	var event_log: Node = screen.get_node("Body/EventLog")
@@ -138,6 +145,8 @@ func _run_tests() -> void:
 	if not str(event_log.get_lines().back()).contains("No damage"):
 		_fail("zero-damage events should report protection clearly")
 	screen.free()
+	if audio != null and audio.is_music_playing():
+		_fail("leaving GameScreen should stop ambient music")
 	_finish()
 
 
