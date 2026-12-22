@@ -18,6 +18,8 @@ func _run_tests() -> void:
 	_expect(SafeArea.calculate(Rect2(30, 90, 1020, 1770), window, logical), Vector4(20, 60, 20, 40), "all four insets")
 	_expect(SafeArea.calculate(Rect2(0, 100, 1080, 2080), Rect2(0, 0, 1080, 2280), logical), Vector4.ZERO, "cutout entirely in letterbox")
 	_expect(SafeArea.calculate(Rect2(), window, logical), Vector4.ZERO, "invalid safe rectangle")
+	_expect(SafeArea.calculate(Rect2(1200, 0, 100, 100), window, logical), Vector4.ZERO, "safe rectangle outside window")
+	_expect(SafeArea.calculate(Rect2(0.5, 0.5, 1079, 1919), window, logical), Vector4(1, 1, 1, 1), "subpixel cutout rounds inward to a safe logical pixel")
 	_expect(SafeArea.calculate(Rect2(110, 290, 1020, 1770), Rect2(80, 200, 1080, 1920), logical), Vector4(20, 60, 20, 40), "offset window")
 	_expect(SafeArea.calculate(Rect2(100, 0, 1720, 1080), Rect2(0, 0, 1920, 1080), Vector2(1280, 720)), Vector4(67, 0, 67, 0), "landscape side cutouts")
 	_expect(SafeArea.calculate(Rect2(100, 0, 1720, 1080), Rect2(0, 0, 1920, 1080), logical), Vector4.ZERO, "portrait canvas in landscape letterbox")
