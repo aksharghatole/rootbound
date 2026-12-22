@@ -35,6 +35,7 @@ func _run_tests() -> void:
 	_expect(SafeArea.shifted_offsets(Vector4(5, 6, 7, 8), Vector4(1, 0, 1, 0), insets), Vector4(-5, 66, -3, 68), "top-right anchored controls use right and top insets")
 	_expect(SafeArea.shifted_offsets(Vector4(5, 6, 7, 8), Vector4(0, 1, 0, 1), insets), Vector4(25, -34, 27, -32), "bottom-left anchored controls use left and bottom insets")
 	_expect(SafeArea.shifted_offsets(Vector4(5, 6, 7, 8), Vector4(1, 1, 1, 1), insets), Vector4(-5, -34, -3, -32), "bottom-right anchored controls use right and bottom insets")
+	_expect(SafeArea.shifted_offsets(Vector4(5, 6, 7, 8), Vector4(0.25, 0.75, 0.75, 0.25), insets), Vector4(17.5, -9, 4.5, 43), "fractional anchors interpolate each edge independently")
 	var screen := Control.new()
 	root.add_child(screen)
 	_expect(SafeArea.margins(screen), Vector4.ZERO, "headless fallback")
