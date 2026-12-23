@@ -34,7 +34,12 @@ func _run() -> void:
 	state = gm.start_new_run("willow")
 	state.season = 3
 	state.hp = 0
+	state.growth_points = 2
+	gm.spend_growth_point("roots")
+	gm.spend_growth_point("leaves")
+	_expect(gm.current_state.season_journal[0]["allocations"] == ["roots", "leaves"], "growth choices are recorded in the active season")
 	gm.end_run(false)
+	gm.last_run_result.erase("season_journal")
 	screen = packed.instantiate()
 	root.add_child(screen)
 	_expect(screen.get_node("VBox/ResultLabel").text == "Season 3 — Tree Died", "loss after earlier win")
