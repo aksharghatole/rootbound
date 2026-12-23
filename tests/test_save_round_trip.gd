@@ -43,6 +43,7 @@ func _run_tests() -> void:
 	expected_rng.next_int(1000)
 	s.rng_state = expected_rng.get_state()
 	s.seed_name = "willow"
+	s.season_journal = [{"season": 7, "allocations": ["roots", "leaves"], "event": "Frost", "damage": 2, "hp_after": 3}]
 
 	# --- Save ---
 	if not sm.save_run(s):
@@ -70,6 +71,7 @@ func _run_tests() -> void:
 	_eq(loaded.rng_seed, 987654, "rng_seed")
 	_eq(loaded.rng_state, s.rng_state, "rng_state")
 	_eq(loaded.seed_name, "willow", "seed_name")
+	_eq(loaded.season_journal, s.season_journal, "season journal round trip")
 	var expected_next: int = expected_rng.next_int(100000)
 	var resumed_rng: RNG = RNG.new(loaded.rng_seed)
 	resumed_rng.set_state(loaded.rng_state)
@@ -82,6 +84,7 @@ func _run_tests() -> void:
 	}})
 	var legacy_rng: RNG = RNG.new(321)
 	_eq(legacy_state.rng_state, legacy_rng.get_state(), "legacy rng_state migration")
+	_eq(legacy_state.season_journal, [], "legacy save defaults to empty season journal")
 
 	_test_resume_preserves_event_sequence(sm)
 
