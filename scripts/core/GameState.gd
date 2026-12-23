@@ -17,10 +17,10 @@ var rng_seed: int = 0
 var rng_state: int = 0
 var seed_name: String = "oak"
 var passive_used: bool = false
+var season_journal: Array = []
 
 
 func _init() -> void:
-	# Nothing yet. Real init lands in M3 when we add starting stats per seed.
 	pass
 
 
@@ -42,11 +42,10 @@ func to_dictionary() -> Dictionary:
 		"leaves": leaves,
 		"growth_points": growth_points,
 		"rng_seed": rng_seed,
-		# JSON numbers are parsed as floating point and cannot exactly represent
-		# the full 64-bit RNG state. Store it as decimal text instead.
 		"rng_state": str(rng_state),
 		"seed_name": seed_name,
 		"passive_used": passive_used,
+		"season_journal": season_journal.duplicate(true),
 	}
 
 

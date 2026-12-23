@@ -2,11 +2,10 @@ extends Control
 
 const WoodlandStyle = preload("res://scripts/ui/WoodlandStyle.gd")
 const SafeArea = preload("res://scripts/util/SafeArea.gd")
-## GameOver — Milestone 7
-## Result display. Buttons play 'tap'. Win/death SFX fired by GameScreen.
 
 @onready var result_label: Label = $VBox/ResultLabel
 @onready var detail_label: Label = $VBox/DetailLabel
+@onready var journal_label: Label = $VBox/JournalLabel
 @onready var retry_button: Button = $VBox/RetryButton
 @onready var menu_button: Button = $VBox/MenuButton
 
@@ -17,7 +16,6 @@ func _ready() -> void:
 	SafeArea.attach(self, [$VBox])
 	WoodlandStyle.apply(retry_button, true)
 	WoodlandStyle.apply(menu_button, false)
-	print("GameOver loaded.")
 	retry_button.pressed.connect(_on_retry)
 	menu_button.pressed.connect(_on_menu)
 	_refresh()
@@ -33,12 +31,14 @@ func _refresh() -> void:
 		result_label.text = "Run ended"
 		retry_button.disabled = true
 		detail_label.text = ""
+		journal_label.text = "No run history is available."
 		return
 
 	var result: Dictionary = GameManager.get_last_run_result()
 	if result.is_empty():
 		result_label.text = "Run ended"
 		retry_button.disabled = true
+		journal_label.text = "No run history is available."
 	else:
 		last_seed_name = str(result["seed_id"])
 		var won: bool = bool(result["won"])
@@ -47,14 +47,41 @@ func _refresh() -> void:
 		$VBox/ChapterLabel.text = "THE FOREST REMEMBERS" if won else "THE EARTH RECLAIMS"
 		$VBox/MessageLabel.text = "Your roots endure. A new chapter awaits." if won else "Every fallen tree nourishes the next beginning."
 		result_label.add_theme_color_override("font_color", Color("#e5d298") if won else Color("#d3b8a1"))
-		if bool(result["won"]):
-			result_label.text = "Survived 12 Seasons!"
-		else:
-			result_label.text = "Season %d — Tree Died" % int(result["season"])
+		result_label.text = "Survived 12 Seasons!" if won else "Season %d — Tree Died" % int(result["season"])
+		journal_label.text = _format_journal(result.get("season_journal", []))
 
-	detail_label.text = "Best: Season %d   •   Runs: %d" % [
-		meta.best_season, meta.total_runs
-	]
+	detail_label.text = "Best: Season %d   •   Runs: %d" % [meta.best_season, meta.total_runs]
+
+
+func _format_journal(raw: Variant) -> String:
+	if typeof(raw) != TYPE_ARRAY or (raw as Array).is_empty():
+		return "No seasonal history was saved for this run."
+	var lines: PackedStringArray = ["SEASON JOURNAL"]
+	for value in raw as Array:
+		if typeof(value) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = value as Dictionary
+		var allocations: Array = entry.get("allocations", []) as Array
+		var counts: Dictionary = {}
+		for allocation in allocations:
+			var stat: String = String(allocation)
+			counts[stat] = int(counts.get(stat, 0)) + 1
+		var growth: String = "No growth spent"
+		if not counts.is_empty():
+			var parts: PackedStringArray = []
+			for stat in ["roots", "trunk", "leaves"]:
+				if counts.has(stat):
+					parts.append("%s +%d" % [stat.capitalize(), counts[stat]])
+			growth = ", ".join(parts)
+		var event_name: String = String(entry.get("event", ""))
+		if event_name.is_empty():
+			event_name = "Outcome pending"
+		var damage: int = int(entry.get("damage", 0))
+		var outcome: String = "%s · %d HP lost" % [event_name, damage]
+		if damage == 0:
+			outcome = "%s · no damage" % event_name
+		lines.append("S%02d  %s  |  %s" % [int(entry.get("season", 0)), growth, outcome])
+	return "\n".join(lines)
 
 
 func _on_retry() -> void:

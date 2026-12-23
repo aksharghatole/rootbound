@@ -125,4 +125,5 @@ static func _copy_state(state: GameState) -> GameState:
 	c.rng_state = state.rng_state
 	c.seed_name = state.seed_name
 	c.passive_used = state.passive_used
+	c.season_journal = state.season_journal.duplicate(true)
 	return c

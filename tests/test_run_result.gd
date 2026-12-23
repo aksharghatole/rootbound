@@ -19,22 +19,33 @@ func _run() -> void:
 	gm.meta = Meta.new()
 	var state: GameState = gm.start_new_run("oak")
 	state.season = 12
+	state.season_journal = [{"season": 1, "allocations": ["roots", "roots"], "event": "Drought", "damage": 1, "hp_after": 9}]
 	gm.end_run(true)
 	var packed: PackedScene = load("res://scenes/GameOver.tscn")
 	var screen: Control = packed.instantiate()
 	root.add_child(screen)
 	_expect(screen.get_node("VBox/ResultLabel").text == "Survived 12 Seasons!", "winning result")
+	var journal_text: String = screen.get_node("VBox/JournalLabel").text
+	_expect(journal_text.contains("S01"), "journal includes season number")
+	_expect(journal_text.contains("Roots +2"), "journal summarizes growth allocations")
+	_expect(journal_text.contains("Drought") and journal_text.contains("1 HP lost"), "journal includes hazard and damage")
 	screen.free()
 
 	state = gm.start_new_run("willow")
 	state.season = 3
 	state.hp = 0
+	state.growth_points = 2
+	gm.spend_growth_point("roots")
+	gm.spend_growth_point("leaves")
+	_expect(gm.current_state.season_journal[0]["allocations"] == ["roots", "leaves"], "growth choices are recorded in the active season")
 	gm.end_run(false)
+	gm.last_run_result.erase("season_journal")
 	screen = packed.instantiate()
 	root.add_child(screen)
 	_expect(screen.get_node("VBox/ResultLabel").text == "Season 3 — Tree Died", "loss after earlier win")
 	_expect(screen.last_seed_name == "willow", "retry preserves the actual seed")
 	_expect(screen.get_node("VBox/DetailLabel").text.contains("Best: Season 12"), "best season remains separate")
+	_expect(screen.get_node("VBox/JournalLabel").text == "No seasonal history was saved for this run.", "legacy result without journal remains readable")
 	screen.free()
 	sm.clear_all()
 
