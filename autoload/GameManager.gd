@@ -61,6 +61,7 @@ func start_new_run(seed_name: String = "oak") -> GameState:
 
 	_rng = RNG.new(current_state.rng_seed)
 	current_state.rng_state = _rng.get_state()
+	current_state.season_journal = [{"season": current_state.season, "allocations": [], "event": "", "damage": 0, "hp_after": current_state.hp}]
 	print("Starting new run. Seed: %s (%d). RNG: %d" % [
 		seed_obj.id, seed_obj.starting_hp, current_state.rng_seed
 	])
@@ -94,7 +95,7 @@ func end_run(won: bool) -> void:
 		meta = Meta.new()
 
 	# Capture the actual run before clearing state or notifying the UI.
-	last_run_result = {"won": won, "season": current_state.season, "seed_id": current_state.seed_name}
+	last_run_result = {"won": won, "season": current_state.season, "seed_id": current_state.seed_name, "season_journal": current_state.season_journal.duplicate(true)}
 
 	# Record the run
 	meta.record_run(current_state.season, won)
@@ -136,6 +137,13 @@ func spend_growth_point(stat: String) -> void:
 	current_state = SeasonSystem.spend_growth_point(current_state, stat)
 	if current_state.growth_points == before:
 		return
+	if current_state.season_journal.is_empty():
+		current_state.season_journal.append({"season": current_state.season, "allocations": [], "event": "", "damage": 0, "hp_after": current_state.hp})
+	var entry: Dictionary = current_state.season_journal.back() as Dictionary
+	var allocations: Array = entry.get("allocations", []) as Array
+	allocations.append(stat)
+	entry["allocations"] = allocations
+	current_state.season_journal[current_state.season_journal.size() - 1] = entry
 	SaveManager.save_run(current_state)
 	var new_value: int = 0
 	match stat:
@@ -153,8 +161,17 @@ func advance_season() -> Dictionary:
 	if current_state == null:
 		return {}
 	var result: Dictionary = SeasonSystem.advance_season(current_state, _rng, _events)
+	var resolved_season: int = current_state.season
 	current_state = result.get("state", current_state) as GameState
 	current_state.rng_state = _rng.get_state()
+	if current_state.season_journal.is_empty():
+		current_state.season_journal.append({"season": resolved_season, "allocations": [], "event": "", "damage": 0, "hp_after": current_state.hp})
+	var journal_entry: Dictionary = current_state.season_journal.back() as Dictionary
+	var resolved_event: Dictionary = result.get("event", {}) as Dictionary
+	journal_entry["event"] = String(resolved_event.get("name", "Quiet season")) if not resolved_event.is_empty() else "Quiet season"
+	journal_entry["damage"] = int(result.get("damage", 0))
+	journal_entry["hp_after"] = current_state.hp
+	current_state.season_journal[current_state.season_journal.size() - 1] = journal_entry
 
 	var event: Dictionary = result.get("event", {}) as Dictionary
 	var damage: int = int(result.get("damage", 0))
@@ -172,6 +189,8 @@ func advance_season() -> Dictionary:
 		end_run(won)
 		return result
 
+	if not won and not lost:
+		current_state.season_journal.append({"season": current_state.season, "allocations": [], "event": "", "damage": 0, "hp_after": current_state.hp})
 	SaveManager.save_run(current_state)
 	season_advanced.emit(current_state.season)
 	state_changed.emit(current_state)
