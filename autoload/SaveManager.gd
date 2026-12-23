@@ -74,6 +74,9 @@ func deserialize(data: Dictionary) -> GameState:
 		s.rng_state = RNG.new(s.rng_seed).get_state()
 	s.seed_name = String(d["seed_name"])
 	s.passive_used = bool(d.get("passive_used", false))
+	var journal_raw: Variant = d.get("season_journal", [])
+	if typeof(journal_raw) == TYPE_ARRAY:
+		s.season_journal = (journal_raw as Array).duplicate(true)
 	return s
 
 
