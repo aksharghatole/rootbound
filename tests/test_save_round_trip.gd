@@ -20,16 +20,13 @@ func _run_tests() -> void:
 		_finish()
 		return
 
-	# Point at a test-specific path.
 	sm.save_path = "user://test_round_trip.json"
 	sm.meta_path = "user://test_round_trip_meta.json"
 	sm.clear_all()
 
-	# --- No save initially ---
 	if sm.has_save():
 		_fail("expected no save after clear_all")
 
-	# --- Build a state with non-default values ---
 	var s: GameState = GameState.new()
 	s.season = 7
 	s.hp = 3
@@ -45,7 +42,14 @@ func _run_tests() -> void:
 	s.seed_name = "willow"
 	s.season_journal = [{"season": 7, "allocations": ["roots", "leaves"], "event": "Frost", "damage": 2, "hp_after": 3}]
 
-	# --- Save ---
+	# Serialization must isolate nested journal data from later caller edits.
+	var serialized: Dictionary = s.to_dictionary()
+	var serialized_journal: Array = serialized["season_journal"] as Array
+	var serialized_entry: Dictionary = serialized_journal[0] as Dictionary
+	var serialized_allocations: Array = serialized_entry["allocations"] as Array
+	serialized_allocations.append("trunk")
+	_eq(s.season_journal[0]["allocations"], ["roots", "leaves"], "serialized journal is a deep copy")
+
 	if not sm.save_run(s):
 		_fail("save_run returned false")
 		_finish()
@@ -53,14 +57,12 @@ func _run_tests() -> void:
 	if not sm.has_save():
 		_fail("has_save still false after save_run")
 
-	# --- Load ---
 	var loaded: GameState = sm.load_run()
 	if loaded == null:
 		_fail("load_run returned null")
 		_finish()
 		return
 
-	# --- Compare field by field ---
 	_eq(loaded.season, 7, "season")
 	_eq(loaded.hp, 3, "hp")
 	_eq(loaded.max_hp, 14, "max_hp")
@@ -71,13 +73,12 @@ func _run_tests() -> void:
 	_eq(loaded.rng_seed, 987654, "rng_seed")
 	_eq(loaded.rng_state, s.rng_state, "rng_state")
 	_eq(loaded.seed_name, "willow", "seed_name")
-	_eq(loaded.season_journal, s.season_journal, "season journal round trip")
+	_expect_journal_entry(loaded.season_journal, 0, 7, ["roots", "leaves"], "Frost", 2, 3)
 	var expected_next: int = expected_rng.next_int(100000)
 	var resumed_rng: RNG = RNG.new(loaded.rng_seed)
 	resumed_rng.set_state(loaded.rng_state)
 	_eq(resumed_rng.next_int(100000), expected_next, "next RNG value after resume")
 
-	# Legacy saves without rng_state fall back to the start of the seeded sequence.
 	var legacy_state: GameState = sm.deserialize({"state": {
 		"season": 2, "hp": 8, "max_hp": 10, "roots": 1, "trunk": 1,
 		"leaves": 1, "growth_points": 2, "rng_seed": 321, "seed_name": "oak"
@@ -88,15 +89,23 @@ func _run_tests() -> void:
 
 	_test_resume_preserves_event_sequence(sm)
 
-	# --- Delete ---
 	sm.delete_run()
 	if sm.has_save():
 		_fail("has_save true after delete_run")
-
-	# --- Cleanup ---
 	sm.clear_all()
 	_finish()
 
+
+func _expect_journal_entry(journal: Array, index: int, season: int, allocations: Array, event_name: String, damage: int, hp_after: int) -> void:
+	if journal.size() <= index or typeof(journal[index]) != TYPE_DICTIONARY:
+		_fail("season journal entry exists")
+		return
+	var entry: Dictionary = journal[index] as Dictionary
+	_eq(entry.get("season"), season, "journal season")
+	_eq(entry.get("allocations"), allocations, "journal allocations")
+	_eq(entry.get("event"), event_name, "journal event")
+	_eq(entry.get("damage"), damage, "journal damage")
+	_eq(entry.get("hp_after"), hp_after, "journal remaining HP")
 
 
 func _test_resume_preserves_event_sequence(sm: Node) -> void:
