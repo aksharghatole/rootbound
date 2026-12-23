@@ -21,6 +21,13 @@ func _run() -> void:
 	state.season = 12
 	state.season_journal = [{"season": 1, "allocations": ["roots", "roots"], "event": "Drought", "damage": 1, "hp_after": 9}]
 	gm.end_run(true)
+	# A caller mutating the returned journal must not alter retained run history.
+	var exposed_result: Dictionary = gm.get_last_run_result()
+	var exposed_journal: Array = exposed_result["season_journal"] as Array
+	var exposed_entry: Dictionary = exposed_journal[0] as Dictionary
+	var exposed_allocations: Array = exposed_entry["allocations"] as Array
+	exposed_allocations.append("trunk")
+	_expect(gm.last_run_result["season_journal"][0]["allocations"] == ["roots", "roots"], "last run result getter isolates nested journal data")
 	var packed: PackedScene = load("res://scenes/GameOver.tscn")
 	var screen: Control = packed.instantiate()
 	root.add_child(screen)
