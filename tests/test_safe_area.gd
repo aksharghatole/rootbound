@@ -61,6 +61,15 @@ func _run_tests() -> void:
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "attached cutout")
 	screen.resized.emit()
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "resize does not accumulate margins")
+	# Anchor changes after attachment must be reflected without accumulating offsets.
+	child.anchor_left = 1.0
+	child.anchor_right = 1.0
+	screen.resized.emit()
+	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(10, 140, 110, 240), "anchor changes refresh safe-area edge selection")
+	child.anchor_left = 0.0
+	child.anchor_right = 0.0
+	screen.resized.emit()
+	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "restoring anchors restores original inset mapping")
 	SafeArea.set_test_insets(Vector4(0, 12, 30, 0))
 	screen.resized.emit()
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(20, 92, 120, 192), "changed cutout replaces previous margins")
