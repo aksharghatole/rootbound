@@ -123,7 +123,7 @@ func get_state() -> GameState:
 
 
 func get_last_run_result() -> Dictionary:
-	return last_run_result.duplicate()
+	return last_run_result.duplicate(true)
 
 
 func get_meta_data() -> Meta:
