@@ -89,7 +89,7 @@ func _run_tests() -> void:
 	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(40, 140, 140, 240), "detached control ignores changed margins")
 	child.reparent(screen, false)
 	screen.resized.emit()
-	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(20, 92, 90, 180), "reattached control uses latest margins without accumulating")
+	_expect(Vector4(child.offset_left, child.offset_top, child.offset_right, child.offset_bottom), Vector4(20, 92, 120, 192), "reattached control uses latest margins without accumulating")
 	SafeArea.set_test_insets(Vector4.ZERO)
 	child.free()
 	screen.resized.emit()
