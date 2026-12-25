@@ -19,13 +19,13 @@ func _offsets(control: Control) -> Vector4:
 func _anchors(control: Control) -> Vector4:
 	return Vector4(control.anchor_left, control.anchor_top, control.anchor_right, control.anchor_bottom)
 
-func _inspect_buttons(node: Node, safe: Rect2, context: String) -> void:
-	if node is Button and node.visible:
+func _inspect_text_controls(node: Node, safe: Rect2, context: String) -> void:
+	if (node is Label or node is Button) and node.visible:
 		var bounds: Rect2 = node.get_global_rect()
-		# Allow sub-pixel container rounding.
-		_expect(safe.grow(1.0).encloses(bounds), context + ": button outside safe region: " + str(node.name) + " " + str(bounds))
+		# Allow sub-pixel container rounding while ensuring text and actions stay reachable.
+		_expect(safe.grow(1.0).encloses(bounds), context + ": text/control outside safe region: " + str(node.name) + " " + str(bounds))
 	for child in node.get_children():
-		_inspect_buttons(child, safe, context)
+		_inspect_text_controls(child, safe, context)
 
 func _check_scene(viewport: SubViewport, name: String, paths: Array[String]) -> void:
 	var packed: PackedScene = load("res://scenes/" + name + ".tscn")
@@ -45,7 +45,7 @@ func _check_scene(viewport: SubViewport, name: String, paths: Array[String]) -> 
 		var item: Control = screen.get_node(paths[i])
 		var expected: Vector4 = SafeArea.shifted_offsets(originals[i], _anchors(item), INSETS)
 		_expect(_offsets(item).is_equal_approx(expected), name + "/" + paths[i] + ": safe offsets")
-	_inspect_buttons(screen, safe, name)
+	_inspect_text_controls(screen, safe, name)
 	screen.resized.emit()
 	await process_frame
 	for i in range(paths.size()):
