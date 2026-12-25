@@ -45,13 +45,28 @@ func _run() -> void:
 	gm.spend_growth_point("roots")
 	gm.spend_growth_point("leaves")
 	_expect(gm.current_state.season_journal[0]["allocations"] == ["roots", "leaves"], "growth choices are recorded in the active season")
+	gm.current_state.season_journal[0]["event"] = "Frost"
+	gm.current_state.season_journal[0]["damage"] = 2
+	gm.current_state.season_journal[0]["hp_after"] = 0
 	gm.end_run(false)
-	gm.last_run_result.erase("season_journal")
 	screen = packed.instantiate()
 	root.add_child(screen)
 	_expect(screen.get_node("VBox/ResultLabel").text == "Season 3 — Tree Died", "loss after earlier win")
 	_expect(screen.last_seed_name == "willow", "retry preserves the actual seed")
 	_expect(screen.get_node("VBox/DetailLabel").text.contains("Best: Season 12"), "best season remains separate")
+	var loss_journal: String = screen.get_node("VBox/JournalLabel").text
+	_expect(loss_journal.contains("S01") and loss_journal.contains("Roots +1, Leaves +1"), "losing run retains its growth decisions")
+	_expect(loss_journal.contains("Frost") and loss_journal.contains("2 HP lost"), "losing run retains its hazard outcome")
+	screen.free()
+
+	# A retry starts a clean journal rather than carrying the previous run forward.
+	state = gm.start_new_run("willow")
+	_expect(state.season_journal.size() == 1, "retry begins a fresh journal")
+	_expect(state.season_journal[0]["allocations"].is_empty() and state.season_journal[0]["event"] == "", "retry journal starts without prior allocations or hazards")
+	gm.end_run(false)
+	gm.last_run_result.erase("season_journal")
+	screen = packed.instantiate()
+	root.add_child(screen)
 	_expect(screen.get_node("VBox/JournalLabel").text == "No seasonal history was saved for this run.", "legacy result without journal remains readable")
 	screen.free()
 	sm.clear_all()
