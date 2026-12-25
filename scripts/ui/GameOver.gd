@@ -61,10 +61,22 @@ func _format_journal(raw: Variant) -> String:
 		if typeof(value) != TYPE_DICTIONARY:
 			continue
 		var entry: Dictionary = value as Dictionary
-		var allocations: Array = entry.get("allocations", []) as Array
+		var raw_season: Variant = entry.get("season", 0)
+		if typeof(raw_season) != TYPE_INT and typeof(raw_season) != TYPE_FLOAT:
+			continue
+		var season: int = int(raw_season)
+		if season < 1:
+			continue
+
+		var raw_allocations: Variant = entry.get("allocations", [])
+		var allocations: Array = raw_allocations as Array if typeof(raw_allocations) == TYPE_ARRAY else []
 		var counts: Dictionary = {}
 		for allocation in allocations:
+			if typeof(allocation) != TYPE_STRING:
+				continue
 			var stat: String = String(allocation)
+			if stat not in ["roots", "trunk", "leaves"]:
+				continue
 			counts[stat] = int(counts.get(stat, 0)) + 1
 		var growth: String = "No growth spent"
 		if not counts.is_empty():
@@ -73,14 +85,17 @@ func _format_journal(raw: Variant) -> String:
 				if counts.has(stat):
 					parts.append("%s +%d" % [stat.capitalize(), counts[stat]])
 			growth = ", ".join(parts)
-		var event_name: String = String(entry.get("event", ""))
+
+		var raw_event: Variant = entry.get("event", "")
+		var event_name: String = String(raw_event) if typeof(raw_event) == TYPE_STRING else ""
 		if event_name.is_empty():
 			event_name = "Outcome pending"
-		var damage: int = int(entry.get("damage", 0))
+		var raw_damage: Variant = entry.get("damage", 0)
+		var damage: int = maxi(0, int(raw_damage)) if typeof(raw_damage) == TYPE_INT or typeof(raw_damage) == TYPE_FLOAT else 0
 		var outcome: String = "%s · %d HP lost" % [event_name, damage]
 		if damage == 0:
 			outcome = "%s · no damage" % event_name
-		lines.append("S%02d  %s  |  %s" % [int(entry.get("season", 0)), growth, outcome])
+		lines.append("S%02d  %s  |  %s" % [season, growth, outcome])
 	return "\n".join(lines)
 
 
