@@ -14,6 +14,7 @@ const SafeArea = preload("res://scripts/util/SafeArea.gd")
 @onready var trunk_row: HBoxContainer = $Body/StatRows/TrunkRow
 @onready var leaves_row: HBoxContainer = $Body/StatRows/LeavesRow
 @onready var points_label: Label = $Body/PointsLabel
+@onready var forecast_label: Label = $Body/ForecastLabel
 @onready var event_log: VBoxContainer = $Body/EventLog
 @onready var advance_button: Button = $Body/AdvanceButton
 @onready var menu_button: Button = $MenuButton
@@ -74,6 +75,14 @@ func _refresh() -> void:
 	points_label.text = "Growth points: %d" % s.growth_points
 	points_label.add_theme_color_override("font_color", Color("#e4cc89") if s.growth_points > 0 else Color("#a5b6a5"))
 	$Body/GrowthHint.text = "Choose where your tree grows." if s.growth_points > 0 else "Your tree is ready for the next season."
+	var forecast_parts: PackedStringArray = PackedStringArray()
+	for hazard in GameManager.get_hazard_forecast():
+		var hazard_name: String = String(hazard.get("name", "Unknown hazard"))
+		var likelihood: String = String(hazard.get("likelihood", "Moderate"))
+		var probability: int = roundi(float(hazard.get("probability", 0.0)) * 100.0)
+		var defensive_stat: String = String(hazard.get("stat", "")).capitalize()
+		forecast_parts.append("%s %s %d%% (%s)" % [hazard_name, likelihood, probability, defensive_stat])
+	forecast_label.text = "Next-season forecast: " + " · ".join(forecast_parts) if not forecast_parts.is_empty() else "Next-season forecast unavailable."
 
 	var can_spend: bool = s.growth_points > 0
 	roots_row.set_plus_enabled(can_spend)
