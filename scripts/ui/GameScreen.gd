@@ -82,7 +82,7 @@ func _refresh() -> void:
 		var probability: int = roundi(float(hazard.get("probability", 0.0)) * 100.0)
 		var defensive_stat: String = String(hazard.get("stat", "")).capitalize()
 		forecast_parts.append("%s %s %d%% (%s)" % [hazard_name, likelihood, probability, defensive_stat])
-	forecast_label.text = "Next-season forecast: " + " · ".join(forecast_parts) if not forecast_parts.is_empty() else "Next-season forecast unavailable."
+	forecast_label.text = "Upcoming hazard forecast: " + " · ".join(forecast_parts) if not forecast_parts.is_empty() else "Upcoming hazard forecast unavailable."
 
 	var can_spend: bool = s.growth_points > 0
 	roots_row.set_plus_enabled(can_spend)
