@@ -57,6 +57,21 @@ func deserialize(data: Dictionary) -> GameState:
 			push_warning("SaveManager.deserialize: missing key '%s'" % key)
 			return null
 
+	# RNG state is serialized as a decimal string to preserve all 64 bits
+	# through JSON. Reject malformed values instead of silently coercing them
+	# to zero and restarting a run's random sequence.
+	var rng_state: int = 0
+	if d.has("rng_state"):
+		var rng_raw: Variant = d["rng_state"]
+		if typeof(rng_raw) != TYPE_STRING and typeof(rng_raw) != TYPE_INT:
+			push_warning("SaveManager.deserialize: invalid rng_state type")
+			return null
+		var rng_text: String = String(rng_raw)
+		if not rng_text.is_valid_int():
+			push_warning("SaveManager.deserialize: invalid rng_state value")
+			return null
+		rng_state = rng_text.to_int()
+
 	var s: GameState = GameState.new()
 	s.season = int(d["season"])
 	s.hp = int(d["hp"])
@@ -69,7 +84,7 @@ func deserialize(data: Dictionary) -> GameState:
 	# Older saves only stored the initial seed. Reconstruct that initial state
 	# so they remain loadable; new saves persist the generator's current state.
 	if d.has("rng_state"):
-		s.rng_state = String(d["rng_state"]).to_int()
+		s.rng_state = rng_state
 	else:
 		s.rng_state = RNG.new(s.rng_seed).get_state()
 	s.seed_name = String(d["seed_name"])
