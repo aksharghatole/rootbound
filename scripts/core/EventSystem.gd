@@ -95,3 +95,29 @@ func _stat_value(state: GameState, stat: String) -> int:
 			return state.leaves
 		_:
 			return 0
+
+
+func forecast_for_season(season: int) -> Array:
+	## A read-only view of the exact weights used by pick_event().
+	## It deliberately accepts no RNG, so opening the forecast cannot reroll a hazard.
+	var weights: PackedInt32Array = weights_for_season(season)
+	var total_weight: int = 0
+	for weight in weights:
+		total_weight += weight
+	if total_weight <= 0:
+		return []
+
+	var forecast: Array = []
+	for i in range(_events.size()):
+		var event: Dictionary = _events[i] as Dictionary
+		var probability: float = float(weights[i]) / float(total_weight)
+		var likelihood: String = "High" if probability >= 0.4 else ("Moderate" if probability >= 0.2 else "Low")
+		forecast.append({
+			"id": String(event.get("id", "unknown")),
+			"name": String(event.get("name", "Unknown hazard")),
+			"stat": String(event.get("stat", "")),
+			"weight": weights[i],
+			"probability": probability,
+			"likelihood": likelihood,
+		})
+	return forecast

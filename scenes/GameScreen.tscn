@@ -90,6 +90,14 @@ text = "Choose where your tree grows."
 horizontal_alignment = 1
 autowrap_mode = 2
 
+[node name="ForecastLabel" type="Label" parent="Body"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.82, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+text = "Upcoming hazard forecast: Drought High 42% (Roots)"
+autowrap_mode = 2
+
 [node name="StatRows" type="VBoxContainer" parent="Body"]
 layout_mode = 2
 theme_override_constants/separation = 6
