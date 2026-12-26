@@ -36,6 +36,18 @@ func _run() -> void:
 	_expect(journal_text.contains("S01"), "journal includes season number")
 	_expect(journal_text.contains("Roots +2"), "journal summarizes growth allocations")
 	_expect(journal_text.contains("Drought") and journal_text.contains("1 HP lost"), "journal includes hazard and damage")
+
+	# Older or partially corrupted journal entries must not break the result screen.
+	var malformed_journal: String = screen.call("_format_journal", [
+		{"season": "unknown", "allocations": ["roots"], "event": "Drought", "damage": 1},
+		{"season": 2, "allocations": "roots", "event": false, "damage": "unknown"},
+		{"season": 3, "allocations": [null, 7, "unknown", "leaves", "roots"], "event": "", "damage": -4},
+		"not a journal entry"
+	])
+	_expect(not malformed_journal.contains("S01"), "journal skips entries with invalid season values")
+	_expect(malformed_journal.contains("S02  No growth spent"), "journal tolerates non-array allocations")
+	_expect(malformed_journal.contains("S03  Roots +1, Leaves +1"), "journal ignores invalid and unknown growth allocations")
+	_expect(malformed_journal.contains("Outcome pending · no damage"), "journal defaults malformed events and damage safely")
 	screen.free()
 
 	state = gm.start_new_run("willow")
