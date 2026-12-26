@@ -195,3 +195,11 @@ func advance_season() -> Dictionary:
 	season_advanced.emit(current_state.season)
 	state_changed.emit(current_state)
 	return result
+
+
+func get_hazard_forecast() -> Array:
+	## Forecast the next resolution using the same event weights as the live picker.
+	## This is read-only and does not advance the run's RNG state.
+	if current_state == null or _events == null:
+		return []
+	return _events.forecast_for_season(current_state.season)
