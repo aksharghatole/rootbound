@@ -38,6 +38,12 @@ func _load_events() -> void:
 		push_warning("EventSystem: ignored invalid or duplicate event definitions")
 
 
+static func _integer_value(value: Variant) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	return typeof(value) == TYPE_FLOAT and is_finite(float(value)) and is_equal_approx(float(value), roundf(float(value)))
+
+
 static func validate_definitions(raw_events: Variant) -> Array:
 	## Keep only complete, bounded, uniquely identified event definitions.
 	if typeof(raw_events) != TYPE_ARRAY:
@@ -60,11 +66,11 @@ static func validate_definitions(raw_events: Variant) -> Array:
 			continue
 		if typeof(stat_raw) != TYPE_STRING or String(stat_raw) not in VALID_STATS:
 			continue
-		if typeof(damage_raw) != TYPE_INT or int(damage_raw) < 0 or int(damage_raw) > MAX_EVENT_DAMAGE:
+		if not _integer_value(damage_raw) or int(damage_raw) < 0 or int(damage_raw) > MAX_EVENT_DAMAGE:
 			continue
-		if typeof(weight_raw) != TYPE_INT or int(weight_raw) <= 0 or int(weight_raw) > MAX_EVENT_WEIGHT:
+		if not _integer_value(weight_raw) or int(weight_raw) <= 0 or int(weight_raw) > MAX_EVENT_WEIGHT:
 			continue
-		if typeof(escalation_raw) != TYPE_INT or int(escalation_raw) < 0 or int(escalation_raw) > MAX_EVENT_WEIGHT:
+		if not _integer_value(escalation_raw) or int(escalation_raw) < 0 or int(escalation_raw) > MAX_EVENT_WEIGHT:
 			continue
 		var event_id: String = String(id_raw).strip_edges()
 		if seen_ids.has(event_id):
@@ -115,7 +121,7 @@ func compute_damage(event: Dictionary, state: GameState) -> int:
 	var base_raw: Variant = event.get("base_damage", null)
 	if typeof(stat_raw) != TYPE_STRING or String(stat_raw) not in VALID_STATS:
 		return 0
-	if typeof(base_raw) != TYPE_INT:
+	if not _integer_value(base_raw):
 		return 0
 	var stat: String = String(stat_raw)
 	var base: int = clampi(int(base_raw), 0, MAX_EVENT_DAMAGE)
@@ -132,3 +138,27 @@ func _stat_value(state: GameState, stat: String) -> int:
 			return state.leaves
 		_:
 			return 0
+
+
+func forecast_for_season(season: int) -> Array:
+	## Read-only view of the exact weights used by pick_event(); never consumes RNG.
+	var weights: PackedInt32Array = weights_for_season(season)
+	var total_weight: int = 0
+	for weight in weights:
+		total_weight += weight
+	if total_weight <= 0:
+		return []
+	var forecast: Array = []
+	for i in range(_events.size()):
+		var event: Dictionary = _events[i] as Dictionary
+		var probability: float = float(weights[i]) / float(total_weight)
+		var likelihood: String = "High" if probability >= 0.4 else ("Moderate" if probability >= 0.2 else "Low")
+		forecast.append({
+			"id": String(event.get("id", "unknown")),
+			"name": String(event.get("name", "Unknown hazard")),
+			"stat": String(event.get("stat", "")),
+			"weight": weights[i],
+			"probability": probability,
+			"likelihood": likelihood,
+		})
+	return forecast
