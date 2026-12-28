@@ -9,6 +9,7 @@ func _init() -> void:
 	_test_invalid_definitions_are_rejected()
 	_test_duplicate_ids_are_rejected()
 	_test_weights_are_bounded_to_the_run()
+	_test_malformed_seasonal_weights_fall_back_to_base()
 	_test_damage_is_bounded_and_requires_valid_inputs()
 	if failures == 0:
 		print("PASS: test_event_validation (all assertions)")
@@ -59,6 +60,20 @@ func _test_weights_are_bounded_to_the_run() -> void:
 	_eq(events.weights_for_season(999), events.weights_for_season(12), "seasons above twelve clamp to final season")
 	for weight in events.weights_for_season(12):
 		_expect(weight >= 0 and weight <= EventSystem.MAX_EVENT_WEIGHT * EventSystem.MAX_SEASON, "seasonal weight stays within configured bound")
+
+
+func _test_malformed_seasonal_weights_fall_back_to_base() -> void:
+	var events: EventSystem = EventSystem.new()
+	var short_calendar: Dictionary = _definition("short", "Short calendar", "roots", 1, 10, 1)
+	short_calendar["seasonal_weights"] = [2, 3, 4]
+	var malformed_value: Dictionary = _definition("malformed", "Malformed value", "leaves", 1, 10, 1)
+	malformed_value["seasonal_weights"] = [4, "not a weight", 6, 7]
+	var excessive_value: Dictionary = _definition("excessive", "Excessive value", "trunk", 1, 10, 1)
+	excessive_value["seasonal_weights"] = [4, 1001, 6, 7]
+	events._events = EventSystem.validate_definitions([short_calendar, malformed_value, excessive_value])
+
+	_eq(events.weights_for_season(1), PackedInt32Array([10, 4, 4]), "valid seasonal entries are used while short calendars fall back to base")
+	_eq(events.weights_for_season(2), PackedInt32Array([11, 11, 11]), "malformed and out-of-range phase weights fall back before escalation")
 
 
 func _test_damage_is_bounded_and_requires_valid_inputs() -> void:

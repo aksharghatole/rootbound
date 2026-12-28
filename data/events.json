@@ -6,6 +6,7 @@
       "stat": "roots",
       "base_damage": 5,
       "base_weight": 10,
+      "seasonal_weights": [14, 8, 6, 10],
       "weight_escalation": 1
     },
     {
@@ -14,6 +15,7 @@
       "stat": "leaves",
       "base_damage": 4,
       "base_weight": 8,
+      "seasonal_weights": [5, 14, 8, 6],
       "weight_escalation": 1
     },
     {
@@ -22,6 +24,7 @@
       "stat": "trunk",
       "base_damage": 5,
       "base_weight": 6,
+      "seasonal_weights": [3, 5, 15, 8],
       "weight_escalation": 2
     }
   ]

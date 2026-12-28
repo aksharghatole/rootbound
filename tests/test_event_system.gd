@@ -9,6 +9,7 @@ func _init() -> void:
 	_test_load()
 	_test_damage_formulas()
 	_test_weight_shift()
+	_test_seasonal_weights_and_forecast()
 	_test_determinism()
 
 	if failures == 0:
@@ -74,19 +75,62 @@ func _test_weight_shift() -> void:
 	var w1: PackedInt32Array = es.weights_for_season(1)
 	var w12: PackedInt32Array = es.weights_for_season(12)
 
-	# Season 1: drought=10, pest=8, frost=6
-	if w1[0] != 10 or w1[1] != 8 or w1[2] != 6:
+	# Season 1: Spring base weights are [14, 5, 3].
+	if w1[0] != 14 or w1[1] != 5 or w1[2] != 3:
 		_fail("season 1 weights wrong: %s" % str(w1))
 
-	# Season 12: drought=10+11=21, pest=8+11=19, frost=6+22=28
-	if w12[0] != 21 or w12[1] != 19 or w12[2] != 28:
+	# Season 12: Winter base weights plus 11 seasons of escalation.
+	if w12[0] != 21 or w12[1] != 17 or w12[2] != 30:
 		_fail("season 12 weights wrong: %s" % str(w12))
 
-	# Frost should grow faster than drought: 28-6 = 22 vs 21-10 = 11
+	# Frost escalates twice as quickly as drought from its seasonal baseline.
 	var frost_growth: int = w12[2] - w1[2]
 	var drought_growth: int = w12[0] - w1[0]
 	if frost_growth <= drought_growth:
 		_fail("frost should escalate faster than drought")
+
+
+func _test_seasonal_weights_and_forecast() -> void:
+	var es: EventSystem = EventSystem.new()
+	var base_by_phase: Array = [
+		PackedInt32Array([14, 5, 3]),
+		PackedInt32Array([8, 14, 5]),
+		PackedInt32Array([6, 8, 15]),
+		PackedInt32Array([10, 6, 8]),
+	]
+	var escalation: PackedInt32Array = PackedInt32Array([1, 1, 2])
+	for season in range(1, 13):
+		var weights: PackedInt32Array = es.weights_for_season(season)
+		var phase_weights: PackedInt32Array = base_by_phase[(season - 1) % 4]
+		var total_weight: int = 0
+		for i in range(weights.size()):
+			var expected_weight: int = phase_weights[i] + (season - 1) * escalation[i]
+			if weights[i] != expected_weight:
+				_fail("season %d event %d weight should be %d, got %d" % [season, i, expected_weight, weights[i]])
+			total_weight += weights[i]
+
+		var forecast: Array = es.forecast_for_season(season)
+		if forecast.size() != 3:
+			_fail("season %d forecast should contain all three hazards" % season)
+			continue
+		var probability_total: float = 0.0
+		for i in range(forecast.size()):
+			var item: Dictionary = forecast[i] as Dictionary
+			var expected_probability: float = float(weights[i]) / float(total_weight)
+			if int(item.get("weight", -1)) != weights[i]:
+				_fail("season %d forecast weight %d should match picker" % [season, i])
+			if not is_equal_approx(float(item.get("probability", -1.0)), expected_probability):
+				_fail("season %d forecast probability %d should match picker" % [season, i])
+			probability_total += float(item.get("probability", 0.0))
+		if not is_equal_approx(probability_total, 1.0):
+			_fail("season %d forecast probabilities should sum to 1" % season)
+
+	# Forecasting must not consume the caller's RNG sequence.
+	var rng: RNG = RNG.new(777)
+	var state_before: int = rng.get_state()
+	es.forecast_for_season(3)
+	if rng.get_state() != state_before:
+		_fail("forecast must not mutate RNG state")
 
 
 func _test_determinism() -> void:
