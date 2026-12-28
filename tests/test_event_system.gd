@@ -10,6 +10,7 @@ func _init() -> void:
 	_test_damage_formulas()
 	_test_weight_shift()
 	_test_seasonal_weights_and_forecast()
+	_test_zero_weight_season_returns_no_event()
 	_test_determinism()
 
 	if failures == 0:
@@ -131,6 +132,23 @@ func _test_seasonal_weights_and_forecast() -> void:
 	es.forecast_for_season(3)
 	if rng.get_state() != state_before:
 		_fail("forecast must not mutate RNG state")
+
+
+func _test_zero_weight_season_returns_no_event() -> void:
+	var es: EventSystem = EventSystem.new()
+	var definitions: Array = es._events.duplicate(true)
+	for value in definitions:
+		var definition: Dictionary = value as Dictionary
+		definition["seasonal_weights"] = [0, 0, 0, 0]
+		es._events = EventSystem.validate_definitions(definitions)
+
+	var weights: PackedInt32Array = es.weights_for_season(1)
+	if weights != PackedInt32Array([0, 0, 0]):
+		_fail("zero-weight season should preserve zero weights")
+	if not es.forecast_for_season(1).is_empty():
+		_fail("zero-weight season should have no forecast entries")
+	if not es.pick_event(1, RNG.new(42)).is_empty():
+		_fail("zero-weight season must not select a hazard")
 
 
 func _test_determinism() -> void:
