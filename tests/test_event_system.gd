@@ -108,11 +108,20 @@ func _test_seasonal_weights_and_forecast() -> void:
 			_fail("season %d forecast should contain all three hazards" % season)
 			continue
 		var probability_total: float = 0.0
-		for item in forecast:
-			probability_total += float((item as Dictionary).get("probability", 0.0))
+		var total_weight: int = 0
+		for weight in weights:
+			total_weight += weight
+		for i in range(forecast.size()):
+			var item: Dictionary = forecast[i] as Dictionary
+			var expected_probability: float = float(weights[i]) / float(total_weight)
+			if int(item.get("weight", -1)) != weights[i]:
+				_fail("season %d forecast weight %d should match picker" % [season, i])
+			if not is_equal_approx(float(item.get("probability", -1.0)), expected_probability):
+				_fail("season %d forecast probability %d should match picker" % [season, i])
+			probability_total += float(item.get("probability", 0.0))
 		if not is_equal_approx(probability_total, 1.0):
 			_fail("season %d forecast probabilities should sum to 1" % season)
-			
+
 	# Forecasting must not consume the caller's RNG sequence.
 	var rng: RNG = RNG.new(777)
 	var state_before: int = rng.get_state()
