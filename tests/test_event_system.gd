@@ -92,25 +92,28 @@ func _test_weight_shift() -> void:
 
 func _test_seasonal_weights_and_forecast() -> void:
 	var es: EventSystem = EventSystem.new()
-	var expected: Array = [
+	var base_by_phase: Array = [
 		PackedInt32Array([14, 5, 3]),
-		PackedInt32Array([9, 15, 7]),
-		PackedInt32Array([8, 10, 19]),
-		PackedInt32Array([13, 9, 14]),
-		PackedInt32Array([18, 9, 11]),
+		PackedInt32Array([8, 14, 5]),
+		PackedInt32Array([6, 8, 15]),
+		PackedInt32Array([10, 6, 8]),
 	]
-	for season in range(1, 6):
+	var escalation: PackedInt32Array = PackedInt32Array([1, 1, 2])
+	for season in range(1, 13):
 		var weights: PackedInt32Array = es.weights_for_season(season)
-		if weights != expected[season - 1]:
-			_fail("season %d weights wrong: %s" % [season, str(weights)])
+		var phase_weights: PackedInt32Array = base_by_phase[(season - 1) % 4]
+		var total_weight: int = 0
+		for i in range(weights.size()):
+			var expected_weight: int = phase_weights[i] + (season - 1) * escalation[i]
+			if weights[i] != expected_weight:
+				_fail("season %d event %d weight should be %d, got %d" % [season, i, expected_weight, weights[i]])
+			total_weight += weights[i]
+
 		var forecast: Array = es.forecast_for_season(season)
 		if forecast.size() != 3:
 			_fail("season %d forecast should contain all three hazards" % season)
 			continue
 		var probability_total: float = 0.0
-		var total_weight: int = 0
-		for weight in weights:
-			total_weight += weight
 		for i in range(forecast.size()):
 			var item: Dictionary = forecast[i] as Dictionary
 			var expected_probability: float = float(weights[i]) / float(total_weight)
