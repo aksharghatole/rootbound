@@ -75,15 +75,15 @@ func _test_weight_shift() -> void:
 	var w1: PackedInt32Array = es.weights_for_season(1)
 	var w12: PackedInt32Array = es.weights_for_season(12)
 
-	# Season 1: drought=10, pest=8, frost=6
-	if w1[0] != 10 or w1[1] != 8 or w1[2] != 6:
+	# Season 1: Spring base weights are [14, 5, 3].
+	if w1[0] != 14 or w1[1] != 5 or w1[2] != 3:
 		_fail("season 1 weights wrong: %s" % str(w1))
 
-	# Season 12: drought=10+11=21, pest=8+11=19, frost=6+22=28
-	if w12[0] != 21 or w12[1] != 19 or w12[2] != 28:
+	# Season 12: Winter base weights plus 11 seasons of escalation.
+	if w12[0] != 21 or w12[1] != 17 or w12[2] != 30:
 		_fail("season 12 weights wrong: %s" % str(w12))
 
-	# Frost should grow faster than drought: 28-6 = 22 vs 21-10 = 11
+	# Frost escalates twice as quickly as drought from its seasonal baseline.
 	var frost_growth: int = w12[2] - w1[2]
 	var drought_growth: int = w12[0] - w1[0]
 	if frost_growth <= drought_growth:
