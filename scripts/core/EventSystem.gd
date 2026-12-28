@@ -93,12 +93,19 @@ func get_event_by_id(id: String) -> Dictionary:
 
 
 func weights_for_season(season: int) -> PackedInt32Array:
-	## Clamp to the 12-season run so malformed callers cannot grow weights unbounded.
+	## Seasonal base weight cycles Spring/Summer/Autumn/Winter, then escalates
+	## gradually across the 12-season run. Legacy definitions retain base_weight.
 	var s: int = clampi(season, 1, MAX_SEASON)
+	var phase: int = (s - 1) % 4
 	var weights: PackedInt32Array = PackedInt32Array()
 	for e in _events:
 		var ed: Dictionary = e as Dictionary
 		var base: int = int(ed.get("base_weight", 0))
+		var seasonal: Variant = ed.get("seasonal_weights", [])
+		if typeof(seasonal) == TYPE_ARRAY and (seasonal as Array).size() == 4:
+			var candidate: Variant = (seasonal as Array)[phase]
+			if _integer_value(candidate) and int(candidate) >= 0 and int(candidate) <= MAX_EVENT_WEIGHT:
+				base = int(candidate)
 		var esc: int = int(ed.get("weight_escalation", 0))
 		weights.append(base + (s - 1) * esc)
 	return weights
