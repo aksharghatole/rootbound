@@ -88,6 +88,7 @@ func _run_tests() -> void:
 	_eq(legacy_state.season_journal, [], "legacy save defaults to empty season journal")
 
 	_test_resume_preserves_event_sequence(sm)
+	_test_game_manager_resume_uses_saved_rng_state(sm)
 
 	sm.delete_run()
 	if sm.has_save():
@@ -148,9 +149,56 @@ func _test_resume_preserves_event_sequence(sm: Node) -> void:
 	_eq(resumed_rng.get_state(), uninterrupted_rng.get_state(), "next RNG state after saved resume")
 
 
+func _test_game_manager_resume_uses_saved_rng_state(sm: Node) -> void:
+	var gm: Node = root.get_node("GameManager")
+	gm.start_new_run("oak")
+	gm.current_state.hp = 40
+	gm.current_state.max_hp = 40
+	gm.current_state.roots = 3
+	gm.current_state.trunk = 3
+	gm.current_state.leaves = 4
+	gm.current_state.rng_seed = 71423
+	gm._rng = RNG.new(gm.current_state.rng_seed)
+	gm.current_state.rng_state = gm._rng.get_state()
+
+	# Resolve and persist one season through the same GameManager path used in play.
+	gm.advance_season()
+	var checkpoint: GameState = sm.deserialize(sm.serialize(gm.current_state))
+	if checkpoint == null:
+		_fail("GameManager checkpoint can be serialized before resume")
+		return
+
+	var expected_rng: RNG = RNG.new(checkpoint.rng_seed)
+	expected_rng.set_state(checkpoint.rng_state)
+	var expected: Dictionary = SeasonSystem.advance_season(checkpoint, expected_rng, gm._events)
+	var expected_event: Dictionary = expected["event"] as Dictionary
+	var expected_state: GameState = expected["state"] as GameState
+
+	gm.current_state = null
+	var resumed: GameState = gm.resume_run()
+	if resumed == null:
+		_fail("GameManager resumes the saved active run")
+		return
+	var actual: Dictionary = gm.advance_season()
+	var actual_event: Dictionary = actual["event"] as Dictionary
+	var actual_state: GameState = actual["state"] as GameState
+
+	_eq(actual_event.get("id", ""), expected_event.get("id", ""), "GameManager resumed event ID")
+	_eq(actual["damage"], expected["damage"], "GameManager resumed event damage")
+	_eq(actual_state.hp, expected_state.hp, "GameManager resumed health")
+	_eq(actual_state.season, expected_state.season, "GameManager resumed season")
+	_eq(gm.current_state.rng_state, expected_rng.get_state(), "GameManager persists the resumed RNG cursor")
+	gm.end_run(false)
+
+
 func _eq(actual: Variant, expected: Variant, label: String) -> void:
 	if actual != expected:
 		_fail("%s: expected %s, got %s" % [label, str(expected), str(actual)])
+
+
+func _expect(condition: bool, label: String) -> void:
+	if not condition:
+		_fail(label)
 
 
 func _fail(msg: String) -> void:
