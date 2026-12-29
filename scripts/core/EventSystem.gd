@@ -112,10 +112,15 @@ func weights_for_season(season: int) -> PackedInt32Array:
 
 
 func pick_event(season: int, rng: RNG) -> Dictionary:
-	## Returns the chosen event dictionary, or {} if none available.
+	## Returns the chosen event dictionary, or {} if none available or all weights are zero.
 	if _events.is_empty() or rng == null:
 		return {}
 	var weights: PackedInt32Array = weights_for_season(season)
+	var total_weight: int = 0
+	for weight in weights:
+		total_weight += weight
+	if total_weight <= 0:
+		return {}
 	var index: int = rng.pick_weighted(weights)
 	return _events[index] as Dictionary
 
