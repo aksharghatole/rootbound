@@ -8,6 +8,8 @@ var failures: int = 0
 func _init() -> void:
 	_test_survivable_run()
 	_test_unwinnable_run()
+	_test_seed_passives()
+	_test_birch_passive_waits_for_damage()
 
 	if failures == 0:
 		print("PASS: test_full_run (all assertions)")
@@ -85,6 +87,56 @@ func _test_unwinnable_run() -> void:
 		_fail("unwinnable run should have lost")
 
 
+func _test_seed_passives() -> void:
+	var events: EventSystem = EventSystem.new()
+	var oak: GameState = _seed_state("oak")
+	var willow: GameState = _seed_state("willow")
+	var birch: GameState = _seed_state("birch")
+	var oak_result: Dictionary = SeasonSystem.advance_season(oak, RNG.new(1201), events)
+	var willow_result: Dictionary = SeasonSystem.advance_season(willow, RNG.new(1201), events)
+	var birch_result: Dictionary = SeasonSystem.advance_season(birch, RNG.new(1201), events)
+
+	_expect(int((willow_result["state"] as GameState).growth_points) == int((oak_result["state"] as GameState).growth_points) + 1, "Willow grants exactly one additional growth point")
+	_expect(not bool((oak_result["state"] as GameState).passive_used), "Oak does not consume a species passive")
+	_expect(bool((birch_result["state"] as GameState).passive_used), "Birch consumes its passive on the first damaging event")
+	_expect(int((birch_result["state"] as GameState).hp) == birch.hp, "Birch negates the first damaging event")
+
+
+func _test_birch_passive_waits_for_damage() -> void:
+	var events: EventSystem = EventSystem.new()
+	var state: GameState = _seed_state("birch")
+	state.roots = 20
+	state.trunk = 20
+	state.leaves = 20
+
+	var harmless: Dictionary = SeasonSystem.advance_season(state, RNG.new(811), events)
+	var harmless_state: GameState = harmless["state"] as GameState
+	_expect(int(harmless.get("damage", -1)) == 0, "high defensive stats produce a zero-damage event")
+	_expect(not harmless_state.passive_used, "zero-damage event does not consume Birch's first-hit passive")
+
+	harmless_state.roots = 0
+	harmless_state.trunk = 0
+	harmless_state.leaves = 0
+	var protected: Dictionary = SeasonSystem.advance_season(harmless_state, RNG.new(812), events)
+	var protected_state: GameState = protected["state"] as GameState
+	_expect(bool(protected_state.passive_used), "Birch passive is consumed when a later event would deal damage")
+	_expect(protected_state.hp == harmless_state.hp, "Birch passive negates that later damaging event")
+
+
+func _seed_state(seed_id: String) -> GameState:
+	var state: GameState = GameState.new()
+	state.seed_name = seed_id
+	state.hp = 30
+	state.max_hp = 30
+	state.roots = 1
+	state.trunk = 1
+	state.leaves = 3
+	state.growth_points = 0
+	state.season = 1
+	state.rng_seed = 1201
+	return state
+
+
 func _weakest_stat(s: GameState) -> String:
 	var lowest: int = s.roots
 	var pick: String = "roots"
@@ -94,6 +146,11 @@ func _weakest_stat(s: GameState) -> String:
 	if s.leaves < lowest:
 		pick = "leaves"
 	return pick
+
+
+func _expect(condition: bool, label: String) -> void:
+	if not condition:
+		_fail(label)
 
 
 func _fail(msg: String) -> void:
