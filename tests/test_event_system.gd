@@ -1,6 +1,5 @@
 extends SceneTree
 ## Headless test for EventSystem: load, damage formulas, weight shift, determinism.
-## Run: godot --headless --script tests/test_event_system.gd
 
 var failures: int = 0
 
@@ -12,6 +11,7 @@ func _init() -> void:
 	_test_seasonal_weights_and_forecast()
 	_test_zero_weight_season_returns_no_event()
 	_test_determinism()
+	_test_rng_state_snapshot_restore()
 
 	if failures == 0:
 		print("PASS: test_event_system (all assertions)")
@@ -168,6 +168,31 @@ func _test_determinism() -> void:
 		_fail("same seed must give same sequence")
 	if seq_a.is_empty():
 		_fail("sequence should not be empty")
+
+
+func _test_rng_state_snapshot_restore() -> void:
+	var source: RNG = RNG.new(2026)
+	for i in range(7):
+		source.next_int(1000)
+	var checkpoint: int = source.get_state()
+
+	var expected: Array = [
+		source.next_int(97),
+		source.next_float(),
+		source.pick_weighted(PackedInt32Array([3, 5, 8])),
+		source.next_int(1009),
+	]
+
+	var resumed: RNG = RNG.new(1)
+	resumed.set_state(checkpoint)
+	var actual: Array = [
+		resumed.next_int(97),
+		resumed.next_float(),
+		resumed.pick_weighted(PackedInt32Array([3, 5, 8])),
+		resumed.next_int(1009),
+	]
+	if actual != expected:
+		_fail("restoring an RNG snapshot must continue the exact mixed-operation sequence")
 
 
 func _fail(msg: String) -> void:
