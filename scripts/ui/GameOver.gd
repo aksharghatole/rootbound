@@ -96,6 +96,11 @@ func _format_journal(raw: Variant) -> String:
 		if damage == 0:
 			outcome = "%s · no damage" % event_name
 		lines.append("S%02d  %s  |  %s" % [season, growth, outcome])
+
+	# A legacy or damaged array can be non-empty but contain no usable seasons.
+	# Show the same fallback as a missing journal instead of a misleading header.
+	if lines.size() == 1:
+		return "No seasonal history was saved for this run."
 	return "\n".join(lines)
 
 
