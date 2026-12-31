@@ -60,7 +60,7 @@ func _run() -> void:
 		{"season": 2, "allocations": ["leaves"], "event": "Pest", "damage": 1}
 	])
 	_expect(not out_of_range_journal.contains("S13"), "journal skips seasons beyond the 12-season run")
-	_expect(not out_of_range_journal.contains("S02"), "journal skips fractional season numbers")
+	_expect(not out_of_range_journal.contains("Roots +1"), "journal skips fractional season numbers")
 	_expect(out_of_range_journal.contains("S02  Leaves +1"), "journal retains valid in-range integer seasons")
 	screen.free()
 
