@@ -32,7 +32,10 @@ func _run() -> void:
 	var screen: Control = packed.instantiate()
 	root.add_child(screen)
 	_expect(screen.get_node("VBox/ResultLabel").text == "Survived 12 Seasons!", "winning result")
-	var journal_text: String = screen.get_node("VBox/JournalLabel").text
+	var journal_text: String = screen.get_node("VBox/JournalScroll/JournalLabel").text
+	var journal_scroll: ScrollContainer = screen.get_node("VBox/JournalScroll") as ScrollContainer
+	_expect(journal_scroll != null, "run journal is hosted in a scroll container")
+	_expect(journal_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED, "run journal never introduces horizontal scrolling")
 	_expect(journal_text.contains("S01"), "journal includes season number")
 	_expect(journal_text.contains("Roots +2"), "journal summarizes growth allocations")
 	_expect(journal_text.contains("Drought") and journal_text.contains("1 HP lost"), "journal includes hazard and damage")
@@ -100,7 +103,8 @@ func _run() -> void:
 	_expect(screen.get_node("VBox/ResultLabel").text == "Season 3 — Tree Died", "loss after earlier win")
 	_expect(screen.last_seed_name == "willow", "retry preserves the actual seed")
 	_expect(screen.get_node("VBox/DetailLabel").text.contains("Best: Season 12"), "best season remains separate")
-	var loss_journal: String = screen.get_node("VBox/JournalLabel").text
+	var loss_journal: String = screen.get_node("VBox/JournalScroll/JournalLabel").text
+	_expect(screen.get_node("VBox/JournalScroll") is ScrollContainer, "losing run journal remains vertically scrollable")
 	_expect(loss_journal.contains("S01") and loss_journal.contains("Roots +1, Leaves +1"), "losing run retains its growth decisions")
 	_expect(loss_journal.contains("Frost") and loss_journal.contains("2 HP lost"), "losing run retains its hazard outcome")
 	screen.free()
@@ -113,7 +117,7 @@ func _run() -> void:
 	gm.last_run_result.erase("season_journal")
 	screen = packed.instantiate()
 	root.add_child(screen)
-	_expect(screen.get_node("VBox/JournalLabel").text == "No seasonal history was saved for this run.", "legacy result without journal remains readable")
+	_expect(screen.get_node("VBox/JournalScroll/JournalLabel").text == "No seasonal history was saved for this run.", "legacy result without journal remains readable")
 	screen.free()
 	sm.clear_all()
 
