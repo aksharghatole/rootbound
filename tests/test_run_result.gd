@@ -48,6 +48,12 @@ func _run() -> void:
 	_expect(malformed_journal.contains("S02  No growth spent"), "journal tolerates non-array allocations")
 	_expect(malformed_journal.contains("S03  Roots +1, Leaves +1"), "journal ignores invalid and unknown growth allocations")
 	_expect(malformed_journal.contains("Outcome pending · no damage"), "journal defaults malformed events and damage safely")
+	var unusable_journal: String = screen.call("_format_journal", [
+		{"season": "unknown", "allocations": ["roots"], "event": "Drought", "damage": 1},
+		{"season": 0, "allocations": ["leaves"], "event": "Frost", "damage": 2},
+		"not a journal entry"
+	])
+	_expect(unusable_journal == "No seasonal history was saved for this run.", "journal with no valid season entries uses the missing-history fallback")
 	screen.free()
 
 	state = gm.start_new_run("willow")
