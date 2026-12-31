@@ -64,8 +64,10 @@ func _format_journal(raw: Variant) -> String:
 		var raw_season: Variant = entry.get("season", 0)
 		if typeof(raw_season) != TYPE_INT and typeof(raw_season) != TYPE_FLOAT:
 			continue
+		if typeof(raw_season) == TYPE_FLOAT and (not is_finite(float(raw_season)) or not is_equal_approx(float(raw_season), roundf(float(raw_season)))):
+			continue
 		var season: int = int(raw_season)
-		if season < 1:
+		if season < 1 or season > GameState.MAX_SEASON:
 			continue
 
 		var raw_allocations: Variant = entry.get("allocations", [])
