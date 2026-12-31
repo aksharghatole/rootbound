@@ -54,6 +54,14 @@ func _run() -> void:
 		"not a journal entry"
 	])
 	_expect(unusable_journal == "No seasonal history was saved for this run.", "journal with no valid season entries uses the missing-history fallback")
+	var out_of_range_journal: String = screen.call("_format_journal", [
+		{"season": 13, "allocations": ["trunk"], "event": "Frost", "damage": 2},
+		{"season": 2.5, "allocations": ["roots"], "event": "Drought", "damage": 1},
+		{"season": 2, "allocations": ["leaves"], "event": "Pest", "damage": 1}
+	])
+	_expect(not out_of_range_journal.contains("S13"), "journal skips seasons beyond the 12-season run")
+	_expect(not out_of_range_journal.contains("S02"), "journal skips fractional season numbers")
+	_expect(out_of_range_journal.contains("S02  Leaves +1"), "journal retains valid in-range integer seasons")
 	screen.free()
 
 	state = gm.start_new_run("willow")
