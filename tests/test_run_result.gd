@@ -62,6 +62,26 @@ func _run() -> void:
 	_expect(not out_of_range_journal.contains("S13"), "journal skips seasons beyond the 12-season run")
 	_expect(not out_of_range_journal.contains("Roots +1"), "journal skips fractional season numbers")
 	_expect(out_of_range_journal.contains("S02  Leaves +1"), "journal retains valid in-range integer seasons")
+
+	# A complete winning run must retain every season, including the final one.
+	var complete_journal: Array = []
+	for season_number in range(1, GameState.MAX_SEASON + 1):
+		complete_journal.append({
+			"season": season_number,
+			"allocations": ["roots", "leaves"] if season_number % 2 == 0 else ["trunk"],
+			"event": "Hazard %02d" % season_number,
+			"damage": season_number % 3
+		})
+	var complete_journal_text: String = screen.call("_format_journal", complete_journal)
+	var previous_season_position: int = -1
+	for season_number in range(1, GameState.MAX_SEASON + 1):
+		var season_marker: String = "S%02d" % season_number
+		var season_position: int = complete_journal_text.find(season_marker)
+		_expect(season_position > previous_season_position, "complete journal preserves season %02d in order" % season_number)
+		_expect(complete_journal_text.contains("Hazard %02d" % season_number), "complete journal preserves season %02d hazard" % season_number)
+		previous_season_position = season_position
+	_expect(complete_journal_text.contains("S12  Roots +1, Leaves +1"), "complete journal includes final-season growth")
+	_expect(complete_journal_text.contains("Hazard 12 · no damage"), "complete journal preserves a zero-damage final outcome")
 	screen.free()
 
 	state = gm.start_new_run("willow")
