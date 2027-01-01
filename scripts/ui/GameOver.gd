@@ -2,6 +2,7 @@ extends Control
 
 const WoodlandStyle = preload("res://scripts/ui/WoodlandStyle.gd")
 const SafeArea = preload("res://scripts/util/SafeArea.gd")
+const MAX_JOURNAL_DAMAGE: int = 100
 
 @onready var result_label: Label = $VBox/ResultLabel
 @onready var detail_label: Label = $VBox/DetailLabel
@@ -93,7 +94,11 @@ func _format_journal(raw: Variant) -> String:
 		if event_name.is_empty():
 			event_name = "Outcome pending"
 		var raw_damage: Variant = entry.get("damage", 0)
-		var damage: int = maxi(0, int(raw_damage)) if typeof(raw_damage) == TYPE_INT or typeof(raw_damage) == TYPE_FLOAT else 0
+		var damage: int = 0
+		if typeof(raw_damage) == TYPE_INT:
+			damage = clampi(int(raw_damage), 0, MAX_JOURNAL_DAMAGE)
+		elif typeof(raw_damage) == TYPE_FLOAT and is_finite(float(raw_damage)):
+			damage = clampi(int(raw_damage), 0, MAX_JOURNAL_DAMAGE)
 		var outcome: String = "%s · %d HP lost" % [event_name, damage]
 		if damage == 0:
 			outcome = "%s · no damage" % event_name
