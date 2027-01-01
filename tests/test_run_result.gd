@@ -70,11 +70,13 @@ func _run() -> void:
 	var out_of_range_journal: String = screen.call("_format_journal", [
 		{"season": 13, "allocations": ["trunk"], "event": "Frost", "damage": 2},
 		{"season": 2.5, "allocations": ["roots"], "event": "Drought", "damage": 1},
-		{"season": 2, "allocations": ["leaves"], "event": "Pest", "damage": 1}
+		{"season": 2, "allocations": ["leaves"], "event": "Pest", "damage": 1},
+		{"season": 4, "allocations": [], "event": "Flood", "damage":": 999999}
 	])
 	_expect(not out_of_range_journal.contains("S13"), "journal skips seasons beyond the 12-season run")
 	_expect(not out_of_range_journal.contains("Roots +1"), "journal skips fractional season numbers")
 	_expect(out_of_range_journal.contains("S02  Leaves +1"), "journal retains valid in-range integer seasons")
+	_expect(out_of_range_journal.contains("S04  No growth spent  |  Flood · 100 HP lost"), "journal caps corrupt damage at the maximum event damage")
 
 	# A complete winning run must retain every season, including the final one.
 	var complete_journal: Array = []
