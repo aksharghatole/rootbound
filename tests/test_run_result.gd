@@ -71,7 +71,7 @@ func _run() -> void:
 		{"season": 13, "allocations": ["trunk"], "event": "Frost", "damage": 2},
 		{"season": 2.5, "allocations": ["roots"], "event": "Drought", "damage": 1},
 		{"season": 2, "allocations": ["leaves"], "event": "Pest", "damage": 1},
-		{"season": 4, "allocations": [], "event": "Flood", "damage":": 999999}
+		{"season": 4, "allocations": [], "event": "Flood", "damage": 999999}
 	])
 	_expect(not out_of_range_journal.contains("S13"), "journal skips seasons beyond the 12-season run")
 	_expect(not out_of_range_journal.contains("Roots +1"), "journal skips fractional season numbers")
