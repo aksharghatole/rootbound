@@ -5,7 +5,7 @@ const SafeArea = preload("res://scripts/util/SafeArea.gd")
 
 @onready var result_label: Label = $VBox/ResultLabel
 @onready var detail_label: Label = $VBox/DetailLabel
-@onready var journal_label: Label = $VBox/JournalLabel
+@onready var journal_label: Label = $VBox/JournalScroll/JournalLabel
 @onready var retry_button: Button = $VBox/RetryButton
 @onready var menu_button: Button = $VBox/MenuButton
 
