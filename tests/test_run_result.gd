@@ -36,9 +36,19 @@ func _run() -> void:
 	var journal_scroll: ScrollContainer = screen.get_node("VBox/JournalScroll") as ScrollContainer
 	_expect(journal_scroll != null, "run journal is hosted in a scroll container")
 	_expect(journal_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED, "run journal never introduces horizontal scrolling")
+	_expect(journal_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO, "run journal enables vertical scrolling when content overflows")
 	_expect(journal_text.contains("S01"), "journal includes season number")
 	_expect(journal_text.contains("Roots +2"), "journal summarizes growth allocations")
 	_expect(journal_text.contains("Drought") and journal_text.contains("1 HP lost"), "journal includes hazard and damage")
+
+	# Simulate a much longer history than one season and verify the scroll
+	# container exposes a real vertical range after the layout has settled.
+	var journal_label: Label = screen.get_node("VBox/JournalScroll/JournalLabel") as Label
+	for season_number in range(1, 37):
+		journal_label.text += "\nS%02d  Roots +1  |  Drought · 1 HP lost" % season_number
+	await process_frame
+	await process_frame
+	_expect(journal_scroll.get_v_scroll_bar().max_value > 0.0, "long survival journal has a usable vertical scroll range")
 
 	# Older or partially corrupted journal entries must not break the result screen.
 	var malformed_journal: String = screen.call("_format_journal", [
