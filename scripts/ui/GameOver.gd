@@ -97,7 +97,7 @@ func _format_journal(raw: Variant) -> String:
 		var damage: int = 0
 		if typeof(raw_damage) == TYPE_INT:
 			damage = clampi(int(raw_damage), 0, MAX_JOURNAL_DAMAGE)
-		elif typeof(raw_damage) == TYPE_FLOAT and is_finite(float(raw_damage)):
+		elif typeof(raw_damage) == TYPE_FLOAT and is_finite(float(raw_damage)) and is_equal_approx(float(raw_damage), roundf(float(raw_damage))):
 			damage = clampi(int(raw_damage), 0, MAX_JOURNAL_DAMAGE)
 		var outcome: String = "%s · %d HP lost" % [event_name, damage]
 		if damage == 0:
